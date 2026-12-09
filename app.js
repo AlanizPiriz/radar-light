@@ -8,8 +8,8 @@ function loadRadars(){try{const a=JSON.parse(localStorage.getItem(STORAGE)||"[]"
 function loadLimits(){try{return JSON.parse(localStorage.getItem(LIMITS)||"{}")}catch{return{}}}
 // Radares del usuario + base oficial. Si el usuario marcó uno a menos de 60 m, manda el suyo (tiene sentido y límite).
 function allRadars(){const o=official.filter(b=>!radars.some(u=>distance(u,b)<DEDUP)).map(b=>limits[b.id]?{...b,limit:limits[b.id]}:b);return radars.concat(o)}
-async function loadOfficial(){try{const r=await fetch(DATA_URL),d=await r.json();official=(d.radars||[]).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));officialVersion=d.version||null}catch{official=[]}renderOfficial();evaluate()}
-function renderOfficial(){const n=Object.keys(limits).length;$("official").textContent=official.length?`Base oficial: ${official.length} radares fijos en rutas (MTOP${officialVersion?", "+officialVersion:""}). Sin sentido ni límite: avisan si están adelante; el rojo se activa cuando les fijás el límite.${n?` Límites fijados por vos: ${n}.`:""}`:"Base oficial no disponible."}
+async function loadOfficial(){try{const r=await fetch(DATA_URL,{cache:"no-cache"}),d=await r.json();official=(d.radars||[]).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));officialVersion=d.version||null}catch{official=[]}renderOfficial();evaluate()}
+function renderOfficial(){const n=Object.keys(limits).length;$("official").textContent=official.length?`Base cargada: ${official.length} radares fijos (MTOP ${official.filter(x=>x.src==="mtop").length} · OpenStreetMap ${official.filter(x=>x.src!=="mtop").length}${officialVersion?" · "+officialVersion:""}). Los que no traen límite avisan si están adelante; el rojo se activa cuando les fijás el límite.${n?` Límites fijados por vos: ${n}.`:""}`:"Base oficial no disponible."}
 function save(){localStorage.setItem(STORAGE,JSON.stringify(radars));renderRadars()}
 function rad(x){return x*Math.PI/180}
 function distance(a,b){const R=6371000,dl=rad(b.lat-a.lat),dn=rad(b.lon-a.lon),x=Math.sin(dl/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
