@@ -24,6 +24,8 @@ let tapCount=0,tapTimer=null,tapSnap=null,undoTimer=null,lastMark=null;
 // Filtro de rumbo
 // Base oficial (MTOP / OSM) incluida en la app
 const DATA_URL="radars-uy.json",LIMITS="radarlight-limits-v1",DEDUP=60;
+// Radares sin sentido: máximo desvío lateral respecto de tu línea de marcha (metros fijos + metros por cada metro de distancia)
+const NOSENSE_LANE=25,NOSENSE_PER_M=0.06;
 const MIN_SPEED=8,SAME_WAY=45,LANE=30,LANE_PER_M=0.05,PASSING=40;
 let official=[],officialVersion=null,limits=loadLimits(),active=null,current=null,watchId=null,radars=loadRadars(),anchor=null,lastHeading=null,wakeLock=null;
 function loadRadars(){try{const a=JSON.parse(localStorage.getItem(STORAGE)||"[]"),n=Date.now(),v=a.filter(r=>r.type!=="mobile"||n-r.createdAt<MOBILE_TTL);localStorage.setItem(STORAGE,JSON.stringify(v));return v}catch{return[]}}
@@ -56,7 +58,11 @@ function applies(r,d){
   // Radares viejos, guardados sin sentido: solo se mira que estén adelante.
   if(r.heading==null){
     if((wrong[r.id]||[]).some(h=>angleDiff(current.heading,h)<=SAME_WAY))return false; // le enseñaste que no es para este sentido
-    return angleDiff(current.heading,toRadar)<=55;
+    if(d<=PASSING)return true; // pasando por el radar
+    const off=angleDiff(current.heading,toRadar);
+    if(off>=90)return false; // quedó atrás
+    // Tiene que estar sobre tu línea de marcha: un radar en una calle paralela queda a un costado y se descarta
+    return d*Math.sin(rad(off))<=NOSENSE_LANE+d*NOSENSE_PER_M;
   }
   if(angleDiff(current.heading,r.heading)>SAME_WAY)return false; // transversal o mano contraria
   if(d<=PASSING)return true; // pasando por el radar
