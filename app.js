@@ -75,10 +75,10 @@ function evaluate(){
   if(!current)return;
   const list=allRadars().map(r=>({r,d:distance(current,r)})).filter(({r,d})=>d<=GREEN_RANGE&&applies(r,d)).sort((a,b)=>a.d-b.d);
   $("speed").textContent=current.speedKmh==null?"—":Math.round(current.speedKmh);
-  if(!list.length){active=null;$("wrongWay").hidden=true;$("sign").hidden=true;$("limitRow").hidden=true;$("limit").textContent="—";$("distance").textContent="—";setState("","EN ESPERA","Sin radares detectados por delante a menos de 500 metros","Luz apagada");return}
+  if(!list.length){active=null;$("wrongWay").hidden=true;$("sign").hidden=true;$("limitRow").hidden=true;$("limit").textContent="—";$("distance").textContent="—";$("heroDist").hidden=true;setState("","EN ESPERA","Sin radares detectados por delante a menos de 500 metros","Luz apagada");return}
   const over=({r})=>r.limit!=null&&current.speedKmh!=null&&current.speedKmh>=r.limit-MARGIN;
   const hit=list.find(over)||list[0],{r,d}=hit;
-  active=r;$("wrongWay").hidden=r.heading!=null;if(r.limit==null&&!(r.id in osmLim))lookupLimit(r);$("sign").hidden=false;$("signVal").textContent=r.limit??"?";$("sign").classList.toggle("unknown",r.limit==null);$("limitRow").hidden=!(r.src||r.limit==null||r.limitSrc==="osm");$("limit").textContent=r.limit!=null?r.limit+" km/h":"Sin dato";const ok=r.src?"Venís bien · "+r.note:"Venís bien";$("distance").textContent=fmtDist(d);
+  active=r;$("wrongWay").hidden=r.heading!=null;if(r.limit==null&&!(r.id in osmLim))lookupLimit(r);$("sign").hidden=false;$("signVal").textContent=r.limit??"?";$("sign").classList.toggle("unknown",r.limit==null);$("limitRow").hidden=!(r.src||r.limit==null||r.limitSrc==="osm");$("limit").textContent=r.limit!=null?r.limit+" km/h":"Sin dato";const ok=r.src?"Venís bien · "+r.note:"Venís bien";$("distance").textContent=fmtDist(d);$("heroDist").hidden=false;$("heroDistVal").textContent=fmtDist(d);
   if(over(hit))setState("red","VELOCIDAD ALTA","Reducí la velocidad de forma segura","ROJO · alerta preventiva");
   else if(d<=ORANGE_RANGE)setState("orange","RADAR PRÓXIMO",ok,"NARANJA · 150 m");
   else setState("green","RADAR ADELANTE",ok,"VERDE · 500 m");
