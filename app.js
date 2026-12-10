@@ -16,6 +16,9 @@ async function osmMaxspeed(p,heading){
     return best&&best.s<60?best.v:0}
   catch{return null}finally{clearTimeout(t)}}
 function lookupLimit(r){if(osmPending.has(r.id)||!navigator.onLine)return;osmPending.add(r.id);osmMaxspeed(r,r.heading).then(v=>{osmPending.delete(r.id);if(v==null)return;osmLim[r.id]=v;localStorage.setItem(OSMLIM,JSON.stringify(osmLim));const own=radars.find(x=>x.id===r.id);if(own&&own.limit==null&&v){own.limit=v;own.limitSrc="osm";save();if(lastMark===own.id)flash(`${own.type==="mobile"?"🚓 Móvil / control":"📷 Radar fijo"} marcado · ${v} km/h (OSM)`,own.type)}evaluate()})}
+// Sentidos aprendidos: radares sin sentido que el usuario marcó como "no es mi sentido" (guarda los rumbos a ignorar)
+const WRONG="radarlight-wrongway-v1";let wrong=(()=>{try{return JSON.parse(localStorage.getItem(WRONG)||"{}")}catch{return{}}})(),lastWrong=null;
+function saveWrong(){localStorage.setItem(WRONG,JSON.stringify(wrong));renderOfficial()}
 const TAP_WINDOW=600,UNDO_MS=10000,SPEEDS=[30,45,60,75,90,105,110,120];
 let tapCount=0,tapTimer=null,tapSnap=null,undoTimer=null,lastMark=null;
 // Filtro de rumbo
@@ -28,7 +31,7 @@ function loadLimits(){try{return JSON.parse(localStorage.getItem(LIMITS)||"{}")}
 // Radares del usuario + base oficial. Si el usuario marcó uno a menos de 60 m, manda el suyo (tiene sentido y límite).
 function allRadars(){const o=official.filter(b=>!radars.some(u=>distance(u,b)<DEDUP)).map(b=>limits[b.id]?{...b,limit:limits[b.id]}:b.limit==null&&osmLim[b.id]?{...b,limit:osmLim[b.id],limitSrc:"osm"}:b);return radars.concat(o)}
 async function loadOfficial(){try{const r=await fetch(DATA_URL,{cache:"no-cache"}),d=await r.json();official=(d.radars||[]).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));officialVersion=d.version||null}catch{official=[]}renderOfficial();evaluate()}
-function renderOfficial(){const n=Object.keys(limits).length;$("official").textContent=official.length?`Base cargada: ${official.length} radares fijos (MTOP ${official.filter(x=>x.src==="mtop").length} · OpenStreetMap ${official.filter(x=>x.src!=="mtop").length}${officialVersion?" · "+officialVersion:""}). Los que no traen límite avisan si están adelante; el rojo se activa cuando les fijás el límite.${n?` Límites fijados por vos: ${n}.`:""}`:"Base oficial no disponible."}
+function renderOfficial(){const n=Object.keys(limits).length;$("official").textContent=official.length?`Base cargada: ${official.length} radares fijos (MTOP ${official.filter(x=>x.src==="mtop").length} · OpenStreetMap ${official.filter(x=>x.src!=="mtop").length}${officialVersion?" · "+officialVersion:""}). Los que no traen límite avisan si están adelante; el rojo se activa cuando les fijás el límite.${n?` Límites fijados por vos: ${n}.`:""}${Object.keys(wrong).length?` Sentidos aprendidos: ${Object.keys(wrong).length}.`:""}`:"Base oficial no disponible."}
 function save(){localStorage.setItem(STORAGE,JSON.stringify(radars));renderRadars()}
 function rad(x){return x*Math.PI/180}
 function distance(a,b){const R=6371000,dl=rad(b.lat-a.lat),dn=rad(b.lon-a.lon),x=Math.sin(dl/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
@@ -51,7 +54,10 @@ function applies(r,d){
   if(current.heading==null)return false;
   const toRadar=bearing(current,r);
   // Radares viejos, guardados sin sentido: solo se mira que estén adelante.
-  if(r.heading==null)return angleDiff(current.heading,toRadar)<=55;
+  if(r.heading==null){
+    if((wrong[r.id]||[]).some(h=>angleDiff(current.heading,h)<=SAME_WAY))return false; // le enseñaste que no es para este sentido
+    return angleDiff(current.heading,toRadar)<=55;
+  }
   if(angleDiff(current.heading,r.heading)>SAME_WAY)return false; // transversal o mano contraria
   if(d<=PASSING)return true; // pasando por el radar
   const off=angleDiff(toRadar,r.heading);
@@ -63,10 +69,10 @@ function evaluate(){
   if(!current)return;
   const list=allRadars().map(r=>({r,d:distance(current,r)})).filter(({r,d})=>d<=GREEN_RANGE&&applies(r,d)).sort((a,b)=>a.d-b.d);
   $("speed").textContent=current.speedKmh==null?"—":Math.round(current.speedKmh);
-  if(!list.length){active=null;$("sign").hidden=true;$("limitRow").hidden=true;$("limit").textContent="—";$("distance").textContent="—";setState("","EN ESPERA","Sin radares detectados por delante a menos de 500 metros","Luz apagada");return}
+  if(!list.length){active=null;$("wrongWay").hidden=true;$("sign").hidden=true;$("limitRow").hidden=true;$("limit").textContent="—";$("distance").textContent="—";setState("","EN ESPERA","Sin radares detectados por delante a menos de 500 metros","Luz apagada");return}
   const over=({r})=>r.limit!=null&&current.speedKmh!=null&&current.speedKmh>=r.limit-MARGIN;
   const hit=list.find(over)||list[0],{r,d}=hit;
-  active=r;if(r.limit==null&&!(r.id in osmLim))lookupLimit(r);$("sign").hidden=false;$("signVal").textContent=r.limit??"?";$("sign").classList.toggle("unknown",r.limit==null);$("limitRow").hidden=!(r.src||r.limit==null||r.limitSrc==="osm");$("limit").textContent=r.limit!=null?r.limit+" km/h":"Sin dato";const ok=r.src?"Venís bien · "+r.note:"Venís bien";$("distance").textContent=fmtDist(d);
+  active=r;$("wrongWay").hidden=r.heading!=null;if(r.limit==null&&!(r.id in osmLim))lookupLimit(r);$("sign").hidden=false;$("signVal").textContent=r.limit??"?";$("sign").classList.toggle("unknown",r.limit==null);$("limitRow").hidden=!(r.src||r.limit==null||r.limitSrc==="osm");$("limit").textContent=r.limit!=null?r.limit+" km/h":"Sin dato";const ok=r.src?"Venís bien · "+r.note:"Venís bien";$("distance").textContent=fmtDist(d);
   if(over(hit))setState("red","VELOCIDAD ALTA","Reducí la velocidad de forma segura","ROJO · alerta preventiva");
   else if(d<=ORANGE_RANGE)setState("orange","RADAR PRÓXIMO",ok,"NARANJA · 150 m");
   else setState("green","RADAR ADELANTE",ok,"VERDE · 500 m");
@@ -79,8 +85,8 @@ function startGPS(){if(!navigator.geolocation){$("message").textContent="Este na
 // ---- Botón de marcado ----
 function newId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
 function buzz(p){try{navigator.vibrate?.(p)}catch{}}
-function flash(text,cls){const t=$("toast");t.className="toast show "+(cls||"");$("toastText").textContent=text;$("undo").hidden=!lastMark;clearTimeout(undoTimer);undoTimer=setTimeout(()=>{t.className="toast";lastMark=null},lastMark?UNDO_MS:3000)}
-function tap(){
+function flash(text,cls){const t=$("toast");t.className="toast show "+(cls||"");$("toastText").textContent=text;$("undo").hidden=!(lastMark||lastWrong);clearTimeout(undoTimer);undoTimer=setTimeout(()=>{t.className="toast";lastMark=null;lastWrong=null},(lastMark||lastWrong)?UNDO_MS:3000)}
+function tap(){lastWrong=null;
   // La posición y el rumbo se toman en el PRIMER toque: es donde estaba el radar.
   if(tapCount===0){if(!current){buzz(200);flash("Activá el GPS para marcar radares","warn");return}tapSnap={...current}}
   tapCount++;$("mark").classList.add("pressed");setTimeout(()=>$("mark").classList.remove("pressed"),120);buzz(30);
@@ -100,10 +106,11 @@ function mark(type,snap){
   radars.push(r);save();lastMark=r.id;if(lim==null)lookupLimit(r);buzz(type==="mobile"?[60,80,60]:80);
   flash(type==="mobile"?"🚓 Móvil / control marcado · vence en 4 h":`📷 Radar fijo marcado${lim?` · ${lim} km/h`:" · buscando límite…"}`,type);evaluate();
 }
-function undo(){if(!lastMark)return;radars=radars.filter(r=>r.id!==lastMark);lastMark=null;save();evaluate();flash("Marca deshecha","info")}
+function undo(){if(lastWrong){const {id,h}=lastWrong;wrong[id]=(wrong[id]||[]).filter(x=>x!==h);if(!wrong[id].length)delete wrong[id];lastWrong=null;saveWrong();evaluate();flash("Listo, vuelve a avisar","info");return}if(!lastMark)return;radars=radars.filter(r=>r.id!==lastMark);lastMark=null;save();evaluate();flash("Marca deshecha","info")}
 $("mark").addEventListener("pointerdown",e=>{e.preventDefault();tap()});
 $("mark").addEventListener("contextmenu",e=>e.preventDefault());
 $("undo").onclick=undo;
+$("wrongWay").onclick=()=>{if(!active||active.heading!=null||current?.heading==null)return;const h=Math.round(current.heading);wrong[active.id]=[...(wrong[active.id]||[]),h];lastWrong={id:active.id,h};lastMark=null;saveWrong();buzz([40,60,40]);flash("✋ No te aviso más este radar en este sentido","info");$("undo").hidden=false;clearTimeout(undoTimer);undoTimer=setTimeout(()=>{$("toast").className="toast";lastWrong=null},UNDO_MS);evaluate()};
 // Un botón Bluetooth tipo "disparador de selfie" o un teclado mandan Enter / espacio: se toman como el botón físico.
 document.addEventListener("keydown",e=>{if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||""))return;if(e.key===" "||e.key==="Enter"||e.key==="MediaPlayPause"){e.preventDefault();tap()}});
 $("start").onclick=startGPS;$("add").onclick=()=>{if(!current){$("message").textContent="Primero activá el GPS y esperá a obtener tu ubicación.";return}if(current.heading==null){$("message").textContent="Todavía no tengo el rumbo. Avanzá unos metros y volvé a intentar.";return}radars.push({heading:current.heading,id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),type:$("type").value,limit:Number($("limitInput").value),via:"form",note:$("direction").value.trim(),lat:current.lat,lon:current.lon,createdAt:Date.now()});save();$("direction").value="";$("message").textContent="Radar guardado en este dispositivo.";evaluate()};
