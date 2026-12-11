@@ -41,7 +41,7 @@ function bearing(a,b){const p1=rad(a.lat),p2=rad(b.lat),dl=rad(b.lon-a.lon),y=Ma
 function angleDiff(a,b){return Math.abs(((a-b+540)%360)-180)}
 function fmtDist(m){return m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(1)} km`}
 function renderRadars(){$("count").textContent=`(${radars.length})`;if(!radars.length){$("radars").innerHTML='<p class="hint">Todavía no agregaste radares.</p>';return}$("radars").innerHTML="";[...radars].reverse().forEach(r=>{const e=document.createElement("div");e.className="radar";const l=document.createElement("div"),s=document.createElement("strong"),t=document.createElement("small");s.textContent=r.type==="fixed"?"📷 Radar fijo":"🚓 Móvil / control";t.textContent=`${r.heading==null?"SIN SENTIDO, volvé a cargarlo · ":""}${new Date(r.createdAt).toLocaleString([], {day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})} · ${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}${r.note?" · "+r.note:""}${r.type==="mobile"?" · vence "+new Date(r.createdAt+MOBILE_TTL).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):""}`;l.append(s,t);const c=document.createElement("div");c.className="ctl";const sel=document.createElement("select");sel.setAttribute("aria-label","Límite");[["","Límite ?"],...SPEEDS.map(v=>[v,v+" km/h"])].forEach(([v,txt])=>{const o=document.createElement("option");o.value=v;o.textContent=txt;if((r.limit??"")==v)o.selected=true;sel.append(o)});sel.onchange=()=>{r.limit=sel.value?Number(sel.value):null;delete r.limitSrc;save();evaluate()};const b=document.createElement("button");b.className="danger";b.textContent="Eliminar";b.onclick=()=>{radars=radars.filter(x=>x.id!==r.id);save();evaluate()};c.append(sel,b);e.append(l,c);$("radars").append(e)})}
-function setState(c,t,d,m){$("hero").className="hero"+(c?" "+c:"");$("status").textContent=t;$("description").textContent=d;$("mode").textContent=m}
+function setState(c,t,d,m){lCode={green:1,orange:2,red:3}[c]||0;if(typeof lightSend==="function")lightSend();$("hero").className="hero"+(c?" "+c:"");$("status").textContent=t;$("description").textContent=d;$("mode").textContent=m}
 // Último rumbo confiable: solo cambia en movimiento, así se conserva al frenar.
 function updateHeading(c){
   const here={lat:c.latitude,lon:c.longitude};
@@ -123,6 +123,34 @@ $("start").onclick=startGPS;$("add").onclick=()=>{if(!current){$("message").text
 $("setLimit").onclick=()=>{if(!active)return;const v=Number($("quickLimit").value);if(!active.src){const own=radars.find(x=>x.id===active.id);if(own){own.limit=v;delete own.limitSrc;save();$("message").textContent=`Límite ${v} km/h guardado para tu radar.`;evaluate()}return}limits[active.id]=v;localStorage.setItem(LIMITS,JSON.stringify(limits));$("message").textContent=`Límite ${v} km/h guardado para este radar oficial.`;renderOfficial();evaluate()};
 $("clear").onclick=()=>{if(radars.length&&confirm("¿Eliminar todos los radares guardados en este teléfono?")){radars=[];save();evaluate()}};
 // Safari iOS no ofrece un sensor de luz ambiental general para PWA: brillo automático aproximado por horario.
+
+// ---- Luz de tablero por Bluetooth (ESP32 "RadarLight"). En iPhone: abrir la app con Bluefy ----
+const LIGHT={svc:"7a6b0001-5f2c-4d8e-9b1a-52adf0c0ffee",state:"7a6b0002-5f2c-4d8e-9b1a-52adf0c0ffee",btn:"7a6b0003-5f2c-4d8e-9b1a-52adf0c0ffee"};
+let lDev=null,lState=null,lCode=0,lSent=null,lBusy=false,lWanted=false;
+function lightUI(txt,on){$("lightBtn").textContent=on?"💡 Luz conectada · desconectar":"💡 Conectar luz";$("lightBtn").classList.toggle("on",!!on);$("lightDot").hidden=!on;if(txt)$("message").textContent=txt}
+async function lightSend(force){
+  if(!lState||lBusy)return;const bright=document.body.classList.contains("dim")?40:200,pkt=[lCode,bright,0],key=pkt.join();
+  if(!force&&key===lSent)return;lBusy=true;
+  try{const d=new Uint8Array(pkt);if(lState.writeValueWithoutResponse)await lState.writeValueWithoutResponse(d);else await lState.writeValue(d);lSent=key}catch{}finally{lBusy=false}
+}
+function lightButton(e){const v=new Uint8Array(e.target.value.buffer)[0];
+  if(v===1||v===2){if(!current){flash("Activá el GPS para marcar radares","warn");return}lastWrong=null;mark(v===2?"mobile":"fixed",{...current})}
+  else if(v===3){if(!$("wrongWay").hidden)$("wrongWay").click();else flash("No hay radar sin sentido para descartar","info")}}
+async function lightLink(){
+  const gatt=await lDev.gatt.connect(),svc=await gatt.getPrimaryService(LIGHT.svc);
+  lState=await svc.getCharacteristic(LIGHT.state);const b=await svc.getCharacteristic(LIGHT.btn);
+  b.addEventListener("characteristicvaluechanged",lightButton);await b.startNotifications();
+  lSent=null;lightUI("Luz conectada.",true);lightSend(true)}
+async function lightConnect(){
+  if(lState){lWanted=false;try{lDev.gatt.disconnect()}catch{}lState=null;lightUI("Luz desconectada.",false);return}
+  if(!navigator.bluetooth){$("message").textContent="Este navegador no tiene Bluetooth web. En iPhone abrí la app con Bluefy; en Android, con Chrome.";return}
+  try{lDev=await navigator.bluetooth.requestDevice({filters:[{services:[LIGHT.svc]}]});lWanted=true;
+    lDev.addEventListener("gattserverdisconnected",()=>{lState=null;lightUI("Se perdió la luz, reconectando…",false);if(lWanted)setTimeout(lightRetry,1500)});
+    lightUI("Conectando la luz…",false);await lightLink()}
+  catch(e){lightUI(e&&e.name==="NotFoundError"?"No elegiste ninguna luz.":"No pude conectar la luz: "+(e?.message||e),false)}}
+async function lightRetry(){if(!lWanted||lState||!lDev)return;try{await lightLink()}catch{setTimeout(lightRetry,4000)}}
+$("lightBtn").onclick=lightConnect;
+setInterval(()=>lightSend(true),3000); // latido: si la luz no recibe nada en 20 s se pone en azul
 function autoDim(){const h=new Date().getHours();document.body.classList.toggle("dim",h>=20||h<7)}autoDim();setInterval(autoDim,60000);
 // Vencer radares móviles aunque la app siga abierta
 setInterval(()=>{const v=radars.filter(r=>r.type!=="mobile"||Date.now()-r.createdAt<MOBILE_TTL);if(v.length!==radars.length){radars=v;save();evaluate()}},60000);renderRadars();loadOfficial();
