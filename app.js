@@ -127,6 +127,7 @@ $("clear").onclick=()=>{if(radars.length&&confirm("¿Eliminar todos los radares 
 // ---- Luz de tablero por Bluetooth (ESP32 "RadarLight"). En iPhone: abrir la app con Bluefy ----
 const LIGHT={svc:"7a6b0001-5f2c-4d8e-9b1a-52adf0c0ffee",state:"7a6b0002-5f2c-4d8e-9b1a-52adf0c0ffee",btn:"7a6b0003-5f2c-4d8e-9b1a-52adf0c0ffee"};
 let lDev=null,lState=null,lCode=0,lSent=null,lBusy=false,lWanted=false;
+function lightWarn(t){lastMark=null;lastWrong=null;flash(t,"warn");$("message").textContent=t}
 function lightUI(txt,on){$("lightBtn").textContent=on?"💡 Luz conectada · desconectar":"💡 Conectar luz";$("lightBtn").classList.toggle("on",!!on);$("lightDot").hidden=!on;if(txt)$("message").textContent=txt}
 async function lightSend(force){
   if(!lState||lBusy)return;const bright=document.body.classList.contains("dim")?40:200,pkt=[lCode,bright,0],key=pkt.join();
@@ -143,11 +144,11 @@ async function lightLink(){
   lSent=null;lightUI("Luz conectada.",true);lightSend(true)}
 async function lightConnect(){
   if(lState){lWanted=false;try{lDev.gatt.disconnect()}catch{}lState=null;lightUI("Luz desconectada.",false);return}
-  if(!navigator.bluetooth){$("message").textContent="Este navegador no tiene Bluetooth web. En iPhone abrí la app con Bluefy; en Android, con Chrome.";return}
+  if(!navigator.bluetooth){lightWarn("Este navegador no tiene Bluetooth. En iPhone abrí la app con Bluefy (no Safari ni el ícono de inicio).");return}
   try{lDev=await navigator.bluetooth.requestDevice({filters:[{services:[LIGHT.svc]}]});lWanted=true;
     lDev.addEventListener("gattserverdisconnected",()=>{lState=null;lightUI("Se perdió la luz, reconectando…",false);if(lWanted)setTimeout(lightRetry,1500)});
     lightUI("Conectando la luz…",false);await lightLink()}
-  catch(e){lightUI(e&&e.name==="NotFoundError"?"No elegiste ninguna luz.":"No pude conectar la luz: "+(e?.message||e),false)}}
+  catch(e){lightUI("",false);lightWarn(e&&e.name==="NotFoundError"?"No elegiste ninguna luz.":"No pude conectar la luz: "+(e?.message||e))}}
 async function lightRetry(){if(!lWanted||lState||!lDev)return;try{await lightLink()}catch{setTimeout(lightRetry,4000)}}
 $("lightBtn").onclick=lightConnect;
 setInterval(()=>lightSend(true),3000); // latido: si la luz no recibe nada en 20 s se pone en azul
