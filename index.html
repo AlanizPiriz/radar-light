@@ -1,144 +1,66 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0d0c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Radar Light"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Radar Light 0.9.1</title><style>:root{color-scheme:dark;--bg:#0a0d0c;--panel:#131817;--panel2:#181f1d;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);--text:#f2f5f3;--muted:#8d9a94;--g:#3ee08f;--o:#ffb020;--r:#ff4d57;--state:#55615b}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:radial-gradient(120% 60% at 50% -10%,#16201c 0,var(--bg) 60%) fixed;color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-body.dim::after{content:"";position:fixed;inset:0;background:#000;opacity:.22;pointer-events:none;z-index:20}
-header{padding:calc(env(safe-area-inset-top) + 16px) 20px 10px;display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:auto}
-h1{font-size:15px;font-weight:700;letter-spacing:.22em;margin:0;display:flex;align-items:center;gap:10px}
-h1::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 10px var(--g)}
-.tag{font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);border:1px solid var(--line2);border-radius:99px;padding:5px 9px}
-main{padding:6px 16px calc(env(safe-area-inset-bottom) + 24px);max-width:560px;margin:auto}
-/* Cuadro de estado */
-.hero{position:relative;overflow:hidden;min-height:300px;border-radius:28px;padding:26px 20px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);box-shadow:0 20px 40px #0006;transition:border-color .3s,box-shadow .3s}
-.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 0%,var(--state),transparent 70%);opacity:.0;transition:opacity .3s,background .3s;pointer-events:none}
-.hero>*{position:relative}
-.hero.green{--state:var(--g)}.hero.orange{--state:var(--o)}.hero.red{--state:var(--r)}
-.hero.green,.hero.orange,.hero.red{border-color:color-mix(in srgb,var(--state) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--state) 25%,transparent),0 20px 50px color-mix(in srgb,var(--state) 18%,#0008)}
-.hero.green::before,.hero.orange::before,.hero.red::before{opacity:.28}
-.hero.red::before{opacity:.42}
-.lamp{width:22px;height:22px;border-radius:50%;background:#2a3330;margin-bottom:14px;box-shadow:0 0 0 7px rgba(255,255,255,.04)}
-.green .lamp,.orange .lamp,.red .lamp{background:var(--state);box-shadow:0 0 0 7px color-mix(in srgb,var(--state) 22%,transparent),0 0 26px var(--state)}
-.red .lamp{animation:pulse 1s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--state) 12%,transparent),0 0 40px var(--state)}}
-.status{font-size:15px;font-weight:700;letter-spacing:.18em;color:var(--muted)}
-.green .status,.orange .status,.red .status{color:var(--state)}
-.sub{color:#c9d3ce;font-size:13px;margin-top:6px;max-width:34ch}
-.readout{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:18px}
-.speed{font-size:84px;font-weight:600;letter-spacing:-.04em;line-height:.95;font-variant-numeric:tabular-nums}
-.speed small{display:block;font-size:13px;font-weight:600;letter-spacing:.12em;color:var(--muted);margin-top:4px}
-.sign{width:86px;height:86px;border-radius:50%;background:#fbfbf8;border:9px solid #d9202b;color:#111;display:flex;align-items:center;justify-content:center;font-size:31px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;flex:none;box-shadow:0 6px 18px #0007}
-.sign.unknown{border-color:#8f9994;color:#666}
-.sign[hidden]{display:none}.hdist{display:none}
-.pill{display:inline-block;border:1px solid var(--line2);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;margin-top:16px}
-/* Datos */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
-.label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.14em;margin-bottom:6px}
-.value{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
-/* Botón MARCAR: como un botón físico de tablero */
-.markwrap{display:flex;flex-direction:column;align-items:center;margin:18px 0 6px}
-#mark{position:relative;width:132px;height:132px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--text);background:radial-gradient(circle at 50% 30%,#2b3431,#151b19 72%);border:1px solid var(--line2);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -6px 14px rgba(0,0,0,.45),0 0 0 6px #0f1413,0 0 0 7px var(--line2),0 14px 30px #000a;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .08s,box-shadow .15s}
-#mark svg{width:34px;height:34px;color:var(--g);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--g) 60%,transparent))}
-#mark span{font-size:14px;font-weight:700;letter-spacing:.16em}
-#mark small{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.02em}
-#mark.pressed{transform:scale(.95);box-shadow:inset 0 2px 10px rgba(0,0,0,.6),0 0 0 6px #0f1413,0 0 0 7px var(--g),0 0 26px color-mix(in srgb,var(--g) 45%,transparent)}
-.markhelp{color:var(--muted);font-size:12px;margin-top:14px;text-align:center;line-height:1.5}
-/* Botones y formularios */
-button,input,select{font:inherit}
-button{border:0;border-radius:14px;padding:13px 15px;font-weight:650;cursor:pointer;color:var(--text)}
-.primary{background:var(--text);color:#0c100e;width:100%;border-radius:16px;padding:15px}
-.secondary{background:var(--panel2);border:1px solid var(--line2)}
-.danger{background:rgba(255,77,87,.1);color:#ff9aa0;border:1px solid rgba(255,77,87,.25)}
-#wrongWay{margin-top:14px;background:var(--panel2);border:1px solid var(--line2);border-radius:99px;padding:11px 18px;font-size:14px}
-#wrongWay[hidden]{display:none}.lightdot{position:absolute!important;top:14px;right:16px;font-size:18px;filter:drop-shadow(0 0 6px #ffd54a)}#lightBtn.on{border-color:color-mix(in srgb,var(--g) 60%,transparent);color:var(--g)}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.field{margin-bottom:10px}
-label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin:0 0 6px}
-input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line2);background:#0e1211;color:var(--text)}
-.ctl{display:flex;gap:6px;align-items:center}
-.ctl select{width:auto;padding:7px;font-size:12px}
-.panel{margin-top:12px}
-.panel h2{margin:0 0 10px;font-size:15px}
-details.panel summary{cursor:pointer;font-weight:650;font-size:15px;list-style:none}
-details.panel summary::after{content:"＋";float:right;color:var(--muted)}
-details.panel[open] summary::after{content:"－"}
-details.panel[open] summary{margin-bottom:12px}
-.radar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.radar strong{display:block;font-size:14px}
-.radar small{display:block;color:var(--muted);margin-top:4px;line-height:1.35}
-.radar button{padding:8px 10px;font-size:12px}
-.hint{color:var(--muted);font-size:12px;line-height:1.5}
-#message{min-height:18px;color:#e9cf88;font-size:12px;margin-top:9px;text-align:center}
-.footer{color:#6c7873;text-align:center;font-size:11px;margin:18px 8px 0;line-height:1.5}
-.toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:536px;margin:auto;background:rgba(24,31,29,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:18px;padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;transform:translateY(160%);transition:transform .22s;z-index:9;box-shadow:0 14px 34px #000b}
-.toast.show{transform:none}
-.toast.fixed{border-color:color-mix(in srgb,var(--g) 60%,transparent)}
-.toast.mobile{border-color:#6aa8ff}
-.toast.warn{border-color:var(--o)}
-#toastText{font-weight:650;font-size:15px}
-#undo{background:var(--text);color:#0c100e;padding:11px 16px;font-size:14px;border-radius:12px}
-/* Horizontal: celular frente al volante */
-@media (orientation:landscape) and (max-height:540px){
-header{display:none}
-main{max-width:none;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 20px calc(env(safe-area-inset-left) + 10px)}
-.hero{min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px);display:grid;grid-template-columns:minmax(190px,30%) 1fr;grid-template-areas:"lamp read" "status read" "desc read" "dist read" "mode read";grid-template-rows:auto auto auto 1fr 0;align-content:stretch;column-gap:16px;padding:7vh 24px 14px;border-radius:30px}
-.hero::before{background:radial-gradient(75% 110% at 68% 50%,var(--state),transparent 75%)}.hero.green::before,.hero.orange::before{opacity:.42}.hero.red::before{opacity:.58}.hero.green,.hero.orange,.hero.red{border-width:2px}
-.hero .lamp{grid-area:lamp;justify-self:center;width:5vh;height:5vh;margin:1vh 0 3vh}
-.hero .status{grid-area:status;font-size:4.4vh}
-.hero .sub{grid-area:desc;font-size:3.4vh;align-self:start;justify-self:center}
-.hero .pill{display:none}.hdist{display:block;grid-area:dist;justify-self:center;align-self:start;margin-top:3vh;text-align:center}.hdist span{display:block;font-size:13vh;font-weight:650;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}.hdist small{display:block;font-size:3vh;font-weight:700;letter-spacing:.16em;color:var(--state);margin-top:.6vh}
-.readout{grid-area:read;margin:-4vh 0 0;gap:5vw;align-self:center}
-.speed{font-size:36vh}
-.speed small{font-size:4.4vh}
-.sign{width:42vh;height:42vh;border-width:4.4vh;font-size:16vh}
-.markwrap{position:fixed;left:calc(env(safe-area-inset-left) + 34px);bottom:calc(env(safe-area-inset-bottom) + 6vh);margin:0;z-index:5;flex-direction:row;align-items:flex-end;gap:2vw}
-#mark{width:28vh;height:28vh;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -6px 14px rgba(0,0,0,.45),0 0 0 1.4vh #0f1413,0 0 0 calc(1.4vh + 1px) var(--line2),0 10px 24px #000a}
-#mark svg{width:8vh;height:8vh}
-#mark span{font-size:3.4vh}
-#mark small{display:none}
-.markhelp{display:none}
-#wrongWay{margin:0;font-size:3.6vh;padding:2.4vh 2.8vh}
-}
-
-/* ---- Pantalla completa (versión con pantalla) ---- */
-.scr{position:fixed;inset:0;z-index:8;background:#000;color:#fff;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;--state:#3ee08f}
-.scr.green{--state:var(--g)}.scr.orange{--state:#ffc21a}.scr.red{--state:var(--r)}
-.scr canvas{position:absolute;inset:0;width:100%;height:100%}
-.scr::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 90% at 50% 0%,color-mix(in srgb,var(--state) 30%,transparent),transparent 70%);opacity:0;transition:opacity .5s;pointer-events:none}
-.scr.on::before{opacity:.55}.scr.red::before{opacity:.9;animation:scrPulse 1s ease-in-out infinite}
-@keyframes scrPulse{50%{opacity:.45}}
-.scr-live{position:absolute;inset:0;opacity:0;transition:opacity .45s;pointer-events:none;padding:calc(env(safe-area-inset-top) + 3vh) calc(env(safe-area-inset-right) + 5vw) 5vh calc(env(safe-area-inset-left) + 5vw);display:flex;flex-direction:column}
-.scr.on .scr-live{opacity:1}
-.scr-led{position:absolute;top:0;left:50%;width:28vw;height:1.8vh;min-height:6px;transform:translateX(-50%);border-radius:0 0 99px 99px;background:var(--state);box-shadow:0 0 3vh var(--state),0 0 8vh color-mix(in srgb,var(--state) 60%,transparent)}
-.scr-top{display:flex;justify-content:space-between;align-items:center;font-size:5vh;font-weight:600;color:#e9eeeb;padding:1.5vh 1vw 2vh;border-bottom:1px solid rgba(255,255,255,.1)}
-.scr-bars{display:flex;gap:.6vh;align-items:flex-end;height:4vh;width:8vw}.scr-bars i{width:.9vh;background:#444;border-radius:2px}
-.scr-bars i:nth-child(1){height:30%}.scr-bars i:nth-child(2){height:55%}.scr-bars i:nth-child(3){height:80%}.scr-bars i:nth-child(4){height:100%}
-.scr-bars[data-n="1"] i:nth-child(-n+1),.scr-bars[data-n="2"] i:nth-child(-n+2),.scr-bars[data-n="3"] i:nth-child(-n+3),.scr-bars[data-n="4"] i{background:#fff}
-.scr-bt{width:8vw;text-align:right;color:#444}.scr-bt.on{color:#2d8cff;filter:drop-shadow(0 0 1vh #2d8cff)}.scr-bt svg{height:5vh}
-.scr-body{flex:1;display:flex;align-items:center;justify-content:center;gap:6vw}
-.scr-icon{width:52vh;height:52vh;border-radius:50%;background:#fff;border:6.5vh solid #e3202b;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 5vh rgba(227,32,43,.35)}
-.scr-icon svg{width:62%;height:62%}.scr-icon .pol{display:none;font-size:22vh;line-height:1}
-.scr-icon.mobile svg{display:none}.scr-icon.mobile .pol{display:block}
-.scr-info{display:flex;flex-direction:column;justify-content:center;min-width:0}
-.scr-dist{font-size:27vh;font-weight:700;letter-spacing:-.03em;line-height:.9;font-variant-numeric:tabular-nums;white-space:nowrap}.scr-dist small{font-size:13vh;font-weight:600;margin-left:1.5vw}
-.scr-kind{font-size:7vh;font-weight:500;margin:1vh 0 3.5vh;color:#eef}.scr.red .scr-kind{color:var(--r);font-weight:700}
-.scr-row{display:flex;align-items:center;gap:4vw}
-.scr-sign{width:24vh;height:24vh;border-width:3vh;font-size:10.5vh;box-shadow:none}
-.scr-sep{width:2px;height:16vh;background:rgba(255,255,255,.35)}
-.scr-speed{font-size:15vh;font-weight:700;line-height:.9;text-align:center;font-variant-numeric:tabular-nums}.scr-speed small{display:block;font-size:5.5vh;font-weight:500;margin-top:1vh}
-.scr.red .scr-speed span{color:var(--r);text-shadow:0 0 3vh color-mix(in srgb,var(--r) 70%,transparent)}
-.scr-idle{position:absolute;left:0;right:0;bottom:6vh;text-align:center;color:#666;font-size:4.5vh}
-.scr-idle button{margin-left:1vw;background:#151a18;border:1px solid #333;color:#ccc;font-size:4.5vh;padding:1.6vh 3vw;border-radius:99px}
-.scr-mark{position:absolute;left:calc(env(safe-area-inset-left) + 3vw);bottom:4vh;width:22vh;height:22vh;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;color:#ddd;background:radial-gradient(circle at 50% 30%,#1d2422,#0b0e0d 72%);border:1px solid #2a2f2d;opacity:.55;transition:opacity .3s,transform .08s;z-index:2}
-.scr-mark svg{width:7vh;height:7vh;color:var(--g)}.scr-mark span{font-size:3vh;font-weight:700;letter-spacing:.14em}
-.scr-mark:active{transform:scale(.94);opacity:1}
-.scr.on .scr-mark{opacity:.35;width:16vh;height:16vh}.scr.on .scr-mark span{display:none}
-.scr-wrong{position:absolute;right:calc(env(safe-area-inset-right) + 3vw);bottom:4vh;background:#151a18;border:1px solid #333;border-radius:99px;font-size:4vh;padding:2vh 3vw;z-index:2}
-.scr-close{position:absolute;bottom:5vh;right:3vw;background:#151a18;border:1px solid #333;border-radius:99px;font-size:4vh;padding:1.5vh 2.5vw;z-index:3}
-body.scr-mode{overflow:hidden}
-</style></head><body><header><h1>RADAR LIGHT</h1><span class="tag">BETA 0.9.1</span></header><main>
-<section id="hero" class="hero"><span id="lightDot" class="lightdot" hidden title="Luz conectada">💡</span><div class="lamp"></div><div id="status" class="status">EN ESPERA</div><div id="description" class="sub">Activá el GPS para comenzar</div><div id="heroDist" class="hdist" hidden><span id="heroDistVal">—</span><small>AL RADAR</small></div><div class="readout"><div class="speed"><span id="speed">—</span> <small>km/h</small></div><div id="sign" class="sign" hidden aria-label="Límite del radar"><span id="signVal">—</span></div></div><span id="mode" class="pill">Luz apagada fuera de zona</span></section>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0d0c">
+<meta name="description" content="Aviso de radares de velocidad con luz de tablero.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radar Light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="src/web/styles.css">
+<title>Radar Light</title>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="assets/icons/icon-192.png" alt="">RADAR LIGHT</div>
+  <div class="tools">
+    <button id="muteBtn" class="icon-btn" aria-label="Silenciar pitidos"></button>
+    <button id="menuBtn" class="icon-btn" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<div class="strip">
+  <button id="gpsChip" class="chip" data-s="off" aria-label="Estado del GPS"><i class="dot"></i><span>GPS</span></button>
+  <button id="lightChip" class="chip" data-s="off" aria-label="Luz Bluetooth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg><span>Conectar luz</span></button>
+</div>
+<main>
+<section id="hero" class="hero"><div class="lamp"></div><div id="status" class="status">EN ESPERA</div><div id="description" class="sub">Buscando señal de GPS…</div><div id="heroDist" class="hdist" hidden><span id="heroDistVal">—</span><small>AL RADAR</small></div><div class="readout"><div class="speed"><span id="speed">—</span> <small>km/h</small></div><div id="sign" class="sign" hidden aria-label="Límite del radar"><span id="signVal">—</span></div></div><span id="mode" class="pill">Avisa a 500 m del radar</span></section>
 <section class="grid"><div class="stat"><div class="label">LÍMITE DEL RADAR</div><div id="limit" class="value">—</div></div><div class="stat"><div class="label">DISTANCIA</div><div id="distance" class="value">—</div></div></section>
-<div class="markwrap"><button id="mark" aria-label="Marcar radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg><span>MARCAR</span><small>1 fijo · 2 móvil</small></button><button id="wrongWay" hidden>✋ No es mi sentido</button><div class="markhelp">1 toque = 📷 radar fijo · 2 toques rápidos = 🚓 radar móvil o control (vence en 4 h)<br>Se guarda donde estabas al tocar. Sirve también un botón Bluetooth (Enter/espacio).</div></div><div id="limitRow" class="ctl" style="margin-bottom:10px" hidden><select id="quickLimit" aria-label="Límite" style="flex:1;width:auto;padding:12px"><option>30</option><option>45</option><option selected>60</option><option>75</option><option>90</option><option>105</option><option>110</option><option>120</option></select><button id="setLimit" class="secondary" style="flex:2">Fijar límite de este radar</button></div><button id="start" class="primary">Activar GPS</button><button id="lightBtn" class="secondary" style="width:100%;margin-top:10px">💡 Conectar luz</button><div id="message" role="status"></div>
-<details class="panel"><summary>Carga manual con límite (con el auto detenido)</summary><p class="hint">Detené el vehículo antes de registrar un radar. Se guardará la posición GPS actual de este teléfono.</p><div class="formgrid"><div class="field"><label for="type">Tipo</label><select id="type"><option value="fixed">Radar fijo</option><option value="mobile">Móvil / control (4 h)</option></select></div><div class="field"><label for="limitInput">Límite (km/h)</label><select id="limitInput"><option>30</option><option>45</option><option selected>60</option><option>75</option><option>90</option><option>105</option><option>110</option><option>120</option></select></div></div><div class="field"><label for="direction">Sentido / referencia (opcional)</label><input id="direction" maxlength="60" placeholder="Ej. hacia el Centro, Ruta 1"></div><button id="add" class="secondary" style="width:100%">Guardar radar aquí</button></details>
-<details class="panel"><summary>Ajustes · pantalla completa</summary><label style="display:flex;gap:10px;align-items:center;font-size:14px;color:var(--text);margin-bottom:12px"><input id="setScreen" type="checkbox" style="width:22px;height:22px"> Pantalla completa al girar el teléfono</label><p class="hint" style="margin-top:0">En horizontal la pantalla queda negra y solo se enciende cuando te acercás a un radar. Cada tanto pasa una animación para saber que está prendida.</p><div class="formgrid"><div class="field"><label for="setAnim">Animación de espera</label><select id="setAnim"></select></div><div class="field"><label for="setEvery">Cada cuánto</label><select id="setEvery"><option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option></select></div></div><div class="formgrid"><button id="demoAnim" class="secondary">👁 Ver animación</button><button id="demoAll" class="secondary">▶ Simular radar</button></div></details><section class="panel"><h2>Mis radares <span id="count" class="hint">(0)</span></h2><div id="radars"><p class="hint">Todavía no agregaste radares.</p></div><p id="official" class="hint">Cargando base oficial…</p><button id="clear" class="danger" style="width:100%;margin-top:10px">Eliminar todos los radares</button></section>
-<p class="footer">Prototipo experimental. El margen de 5 km/h es preventivo, no una tolerancia legal ni una garantía contra multas. El GPS y el sentido pueden tener errores. Respetá siempre la señalización y no manipules el teléfono mientras conducís.</p></main><div id="scr" class="scr" hidden><canvas id="scrAnim"></canvas><div class="scr-live"><div class="scr-led"></div><div class="scr-top"><div id="scrGpsBars" class="scr-bars" data-n="0"><i></i><i></i><i></i><i></i></div><div id="scrTime">--:--</div><div id="scrBt" class="scr-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></div></div><div class="scr-body"><div id="scrIcon" class="scr-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#111" d="M22 14h20l4 7h8a5 5 0 0 1 5 5v24a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V26a5 5 0 0 1 5-5h8z"/><circle cx="32" cy="37" r="11" fill="#fff"/><circle cx="32" cy="37" r="6.5" fill="#111"/></svg><span class="pol">🚓</span></div><div class="scr-info"><div class="scr-dist"><span id="scrDist">—</span><small id="scrDistU">m</small></div><div id="scrKind" class="scr-kind">Radar fijo</div><div class="scr-row"><div id="scrSign" class="sign scr-sign"><span id="scrSignVal">—</span></div><div class="scr-sep"></div><div class="scr-speed"><span id="scrSpeed">—</span><small>km/h</small></div></div></div></div></div><div id="scrIdle" class="scr-idle" hidden>GPS apagado <button id="scrGps">Activar GPS</button></div><button id="scrMark" class="scr-mark" aria-label="Marcar radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg><span>MARCAR</span></button><button id="scrWrong" class="scr-wrong" hidden>✋ No es mi sentido</button><button id="scrClose" class="scr-close" hidden>✕ Salir</button></div><div id="toast" class="toast" role="status"><span id="toastText"></span><button id="undo" hidden>Deshacer</button></div><script src="anim-ojos.js"></script><script src="anim-ojo.js"></script><script src="pantalla.js"></script><script src="app.js"></script></body></html>
+<div class="markwrap"><button id="mark" aria-label="Marcar radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg><span>MARCAR</span><small>1 fijo · 2 móvil</small></button><button id="wrongWay" hidden>✋ No es mi sentido</button><div class="markhelp">1 toque = 📷 radar fijo · 2 toques rápidos = 🚓 radar móvil o control (vence en 4 h)<br>Se guarda donde estabas al tocar.</div></div><div id="limitRow" class="ctl" style="margin-bottom:10px" hidden><select id="quickLimit" aria-label="Límite" style="flex:1;width:auto;padding:12px"><option>30</option><option>45</option><option selected>60</option><option>75</option><option>90</option><option>105</option><option>110</option><option>120</option></select><button id="setLimit" class="secondary" style="flex:2">Fijar límite de este radar</button></div>
+<div id="message" role="status"></div>
+<p class="footer">Avisos preventivos. Respetá siempre la señalización y no manipules el teléfono mientras manejás. <a href="#" id="aboutLink">Acerca de</a></p>
+</main>
+
+<!-- Menú de ajustes (lo arma src/web/menu.js) -->
+<div id="menu" class="sheet" hidden>
+  <div class="sheet-head">
+    <button id="menuBack" class="icon-btn" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="menuTitle">Ajustes</h2>
+    <button id="menuClose" class="icon-btn" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="menuBody" class="sheet-body"></div>
+</div>
+
+<!-- Bienvenida (solo la primera vez) -->
+<div id="welcome" class="welcome" hidden>
+  <div class="card">
+    <img src="assets/icons/icon-512.png" alt="">
+    <h1>Radar Light</h1>
+    <p>Te avisa antes de cada radar, sin mirar el mapa.</p>
+    <div class="steps">
+      <div><i>📍</i><span>Ubicación<small>Para saber qué radar tenés adelante. No sale de tu teléfono.</small></span></div>
+      <div><i>💡</i><span>Luz de tablero (opcional)<small>Verde a 500 m, naranja a 150 m, rojo si vas rápido.</small></span></div>
+      <div><i>🔘</i><span>Botón MARCAR<small>1 toque radar fijo · 2 toques móvil o control.</small></span></div>
+    </div>
+    <button id="welcomeGo" class="primary">Empezar</button>
+    <p class="fine">Los avisos son preventivos y pueden tener errores. Respetá siempre la señalización.</p>
+  </div>
+</div>
+
+<div id="scr" class="scr" hidden><canvas id="scrAnim"></canvas><div class="scr-live"><div class="scr-led"></div><div class="scr-top"><div id="scrGpsBars" class="scr-bars" data-n="0"><i></i><i></i><i></i><i></i></div><div id="scrTime">--:--</div><div id="scrBt" class="scr-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></div></div><div class="scr-body"><div id="scrIcon" class="scr-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#111" d="M22 14h20l4 7h8a5 5 0 0 1 5 5v24a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V26a5 5 0 0 1 5-5h8z"/><circle cx="32" cy="37" r="11" fill="#fff"/><circle cx="32" cy="37" r="6.5" fill="#111"/></svg><span class="pol">🚓</span></div><div class="scr-info"><div class="scr-dist"><span id="scrDist">—</span><small id="scrDistU">m</small></div><div id="scrKind" class="scr-kind">Radar fijo</div><div class="scr-row"><div id="scrSign" class="sign scr-sign"><span id="scrSignVal">—</span></div><div class="scr-sep"></div><div class="scr-speed"><span id="scrSpeed">—</span><small>km/h</small></div></div></div></div></div><div id="scrIdle" class="scr-idle" hidden>GPS apagado <button id="scrGps">Activar GPS</button></div><button id="scrMark" class="scr-mark" aria-label="Marcar radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg><span>MARCAR</span></button><button id="scrWrong" class="scr-wrong" hidden>✋ No es mi sentido</button><button id="scrClose" class="scr-close" hidden>✕ Salir</button></div><div id="toast" class="toast" role="status"><span id="toastText"></span><button id="undo" hidden>Deshacer</button></div>
+<script type="module" src="src/web/app.js"></script>
+</body>
+</html>

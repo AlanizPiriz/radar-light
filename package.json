@@ -1,0 +1,14 @@
+{
+  "name": "radar-light",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aviso de radares de velocidad con luz de tablero por Bluetooth (PWA).",
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes http-server . -p 8080 -c-1",
+    "test": "node --test",
+    "datos": "python tools/build_radars.py",
+    "mapa": "python tools/mapa_radares.py"
+  },
+  "engines": { "node": ">=18" }
+}
