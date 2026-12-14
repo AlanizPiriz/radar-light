@@ -1,0 +1,68 @@
+// Pruebas de la lógica (sin navegador): npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { evaluate, applies, distance, bearing, combine, markRadar, dropExpired, MOBILE_TTL, encodeState } from "../src/core/index.js";
+
+// Un punto a "m" metros al norte de p
+const north = (p, m) => ({ lat: p.lat + m / 111320, lon: p.lon });
+const P = { lat: -34.9, lon: -56.16 };
+
+test("distancia y rumbo", () => {
+  assert.ok(Math.abs(distance(P, north(P, 300)) - 300) < 1);
+  assert.ok(Math.abs(bearing(P, north(P, 300)) - 0) < 0.5);
+});
+
+test("verde, naranja y rojo según distancia y velocidad", () => {
+  const r = { id: "a", ...north(P, 400), heading: 0, limit: 60 };
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 40 }, [r]).state, "green");
+  assert.equal(evaluate({ ...north(P, 300), heading: 0, speedKmh: 40 }, [r]).state, "orange");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 56 }, [r]).state, "red"); // 60 - 5
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 54 }, [r], { margin: 5 }).state, "green");
+});
+
+test("no avisa en la mano contraria ni si quedó atrás", () => {
+  const r = { id: "a", ...north(P, 300), heading: 0, limit: 60 };
+  assert.equal(evaluate({ ...P, heading: 180, speedKmh: 50 }, [r]).state, "");
+  assert.equal(evaluate({ ...north(P, 400), heading: 0, speedKmh: 50 }, [r]).state, "");
+});
+
+test("radar sin sentido: avisa adelante, descarta paralela y 'no es mi sentido'", () => {
+  const r = { id: "b", ...north(P, 400), heading: null, limit: null };
+  const pos = { ...P, heading: 0, speedKmh: 50 };
+  assert.ok(applies(pos, r, 400));
+  const parallel = { id: "c", lat: north(P, 400).lat, lon: P.lon + 90 / 91000, heading: null };
+  assert.equal(applies(pos, parallel, distance(pos, parallel)), false);
+  assert.equal(applies(pos, r, 400, [10]), false);
+});
+
+test("distancias configurables", () => {
+  const r = { id: "a", ...north(P, 700), heading: 0, limit: 60 };
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 40 }, [r]).state, "");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 40 }, [r], { greenRange: 800 }).state, "green");
+});
+
+test("radar del usuario reemplaza al de la base cercano", () => {
+  const base = [{ id: "m1", ...north(P, 500), heading: null, limit: null, src: "mtop" }];
+  const user = [{ id: "u1", ...north(P, 520), heading: 0, limit: 75 }];
+  assert.deepEqual(combine(user, base).map((x) => x.id), ["u1"]);
+  assert.equal(combine([], base, { m1: 90 })[0].limit, 90);
+});
+
+test("marcar: nuevo, renovado y sin rumbo", () => {
+  let res = markRadar([], [], {}, "fixed", { ...P, heading: 0 });
+  assert.equal(res.list.length, 1);
+  res = markRadar(res.list, [], {}, "fixed", { ...north(P, 20), heading: 10 });
+  assert.equal(res.renewed, true);
+  assert.equal(markRadar([], [], {}, "fixed", { ...P, heading: null }).error, "no-heading");
+});
+
+test("los móviles vencen a las 4 h", () => {
+  const now = Date.now();
+  const l = [{ type: "mobile", createdAt: now - MOBILE_TTL - 1 }, { type: "fixed", createdAt: 0 }];
+  assert.equal(dropExpired(l, now).length, 1);
+});
+
+test("paquete para la luz", () => {
+  assert.deepEqual([...encodeState(3, 200, { mute: false, redContinuous: true })], [3, 200, 2]);
+  assert.deepEqual([...encodeState(1, 40, { mute: true, redContinuous: false })], [1, 40, 1]);
+});

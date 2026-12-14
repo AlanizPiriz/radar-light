@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d0c">
 <meta name="description" content="Aviso de radares de velocidad con luz de tablero.">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Radar Light">
@@ -62,5 +63,15 @@
 
 <div id="scr" class="scr" hidden><canvas id="scrAnim"></canvas><div class="scr-live"><div class="scr-led"></div><div class="scr-top"><div id="scrGpsBars" class="scr-bars" data-n="0"><i></i><i></i><i></i><i></i></div><div id="scrTime">--:--</div><div id="scrBt" class="scr-bt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></div></div><div class="scr-body"><div id="scrIcon" class="scr-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#111" d="M22 14h20l4 7h8a5 5 0 0 1 5 5v24a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V26a5 5 0 0 1 5-5h8z"/><circle cx="32" cy="37" r="11" fill="#fff"/><circle cx="32" cy="37" r="6.5" fill="#111"/></svg><span class="pol">🚓</span></div><div class="scr-info"><div class="scr-dist"><span id="scrDist">—</span><small id="scrDistU">m</small></div><div id="scrKind" class="scr-kind">Radar fijo</div><div class="scr-row"><div id="scrSign" class="sign scr-sign"><span id="scrSignVal">—</span></div><div class="scr-sep"></div><div class="scr-speed"><span id="scrSpeed">—</span><small>km/h</small></div></div></div></div></div><div id="scrIdle" class="scr-idle" hidden>GPS apagado <button id="scrGps">Activar GPS</button></div><button id="scrMark" class="scr-mark" aria-label="Marcar radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg><span>MARCAR</span></button><button id="scrWrong" class="scr-wrong" hidden>✋ No es mi sentido</button><button id="scrClose" class="scr-close" hidden>✕ Salir</button></div><div id="toast" class="toast" role="status"><span id="toastText"></span><button id="undo" hidden>Deshacer</button></div>
 <script type="module" src="src/web/app.js"></script>
+<script>
+// Si la app no arrancó (faltan archivos de src/ en el servidor), avisarlo en pantalla en vez de quedar en blanco
+setTimeout(function () {
+  if (window.RadarLight) return;
+  var d = document.createElement("div");
+  d.style.cssText = "position:fixed;left:12px;right:12px;top:40%;z-index:99;background:#2a1215;border:1px solid #ff4d57;color:#fff;border-radius:16px;padding:16px;font:15px/1.4 system-ui;text-align:center";
+  d.textContent = "No se pudo cargar la app: faltan archivos en el servidor (carpetas src/ y assets/). Revisá que se hayan subido todas las carpetas.";
+  document.body.appendChild(d);
+}, 4000);
+</script>
 </body>
 </html>

@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.0.1 (2026-12-14)
+- Si faltan archivos en el servidor, la app lo dice en pantalla en vez de quedar en blanco.
+- El service worker se instala aunque falte algún archivo.
+- Agregada la etiqueta `mobile-web-app-capable` (aviso de Chrome).
+
 ## 1.0.0 (2026-12-14)
 - Proyecto ordenado para VS Code / Git: `src/core` (lógica), `src/web`, `src/screen`, `assets`, `data`, `tools`, `firmware`, `tests`.
 - Menú de ajustes: alertas y sonido, distancias, pantalla, GPS e inicio, luz Bluetooth, radares y datos, acerca de.

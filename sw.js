@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin internet.
 // Al cambiar cualquier archivo, subí el número de CACHE para que los teléfonos bajen la versión nueva.
-const CACHE = "radar-light-1.0.0";
+const CACHE = "radar-light-1.0.1";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./src/web/styles.css", "./src/web/app.js", "./src/web/menu.js", "./src/web/storage.js",
@@ -13,7 +13,8 @@ const FILES = [
 const isData = (url) => url.pathname.endsWith(".json") && !url.pathname.endsWith("manifest.webmanifest");
 
 self.addEventListener("install", (e) => e.waitUntil(
-  caches.open(CACHE).then((c) => c.addAll(FILES.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()),
+  // Archivo por archivo: si uno falta (404), los demás igual se guardan y la app se instala
+  caches.open(CACHE).then((c) => Promise.all(FILES.map((u) => c.add(new Request(u, { cache: "reload" })).catch(() => {})))).then(() => self.skipWaiting()),
 ));
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim()),
