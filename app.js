@@ -75,19 +75,21 @@ function evaluate(){
   if(!current)return;
   const list=allRadars().map(r=>({r,d:distance(current,r)})).filter(({r,d})=>d<=GREEN_RANGE&&applies(r,d)).sort((a,b)=>a.d-b.d);
   $("speed").textContent=current.speedKmh==null?"—":Math.round(current.speedKmh);
-  if(!list.length){active=null;$("wrongWay").hidden=true;$("sign").hidden=true;$("limitRow").hidden=true;$("limit").textContent="—";$("distance").textContent="—";$("heroDist").hidden=true;setState("","EN ESPERA","Sin radares detectados por delante a menos de 500 metros","Luz apagada");return}
+  if(!list.length){active=null;$("wrongWay").hidden=true;$("sign").hidden=true;$("limitRow").hidden=true;$("limit").textContent="—";$("distance").textContent="—";$("heroDist").hidden=true;setState("","EN ESPERA","Sin radares detectados por delante a menos de 500 metros","Luz apagada");window.RLScreen?.update({state:"",speed:current.speedKmh});return}
   const over=({r})=>r.limit!=null&&current.speedKmh!=null&&current.speedKmh>=r.limit-MARGIN;
   const hit=list.find(over)||list[0],{r,d}=hit;
   active=r;$("wrongWay").hidden=r.heading!=null;if(r.limit==null&&!(r.id in osmLim))lookupLimit(r);$("sign").hidden=false;$("signVal").textContent=r.limit??"?";$("sign").classList.toggle("unknown",r.limit==null);$("limitRow").hidden=!(r.src||r.limit==null||r.limitSrc==="osm");$("limit").textContent=r.limit!=null?r.limit+" km/h":"Sin dato";const ok=r.src?"Venís bien · "+r.note:"Venís bien";$("distance").textContent=fmtDist(d);$("heroDist").hidden=false;$("heroDistVal").textContent=fmtDist(d);
   if(over(hit))setState("red","VELOCIDAD ALTA","Reducí la velocidad de forma segura","ROJO · alerta preventiva");
   else if(d<=ORANGE_RANGE)setState("orange","RADAR PRÓXIMO",ok,"NARANJA · 150 m");
   else setState("green","RADAR ADELANTE",ok,"VERDE · 500 m");
+  // Pantalla completa (horizontal): solo se enciende con un radar adelante
+  window.RLScreen?.update({state:over(hit)?"red":d<=ORANGE_RANGE?"orange":"green",speed:current.speedKmh,limit:r.limit,dist:d,type:r.type||"fixed",noSense:r.heading==null});
 }
 // Mantener la pantalla encendida mientras el GPS está activo
 async function keepAwake(){try{wakeLock=await navigator.wakeLock?.request("screen")}catch{}}
 function releaseAwake(){wakeLock?.release().catch(()=>{});wakeLock=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&watchId!==null)keepAwake()});
-function startGPS(){if(!navigator.geolocation){$("message").textContent="Este navegador no ofrece geolocalización.";return}if(!isSecureContext){$("message").textContent="El GPS requiere HTTPS.";return}if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;releaseAwake();anchor=null;lastHeading=null;$("start").textContent="Activar GPS";$("message").textContent="GPS pausado.";return}$("message").textContent="Solicitando permiso de ubicación…";watchId=navigator.geolocation.watchPosition(p=>{const c=p.coords,n={lat:c.latitude,lon:c.longitude},h=updateHeading(c);current={...n,heading:h,speedKmh:c.speed==null?null:Math.max(0,c.speed*3.6),accuracy:c.accuracy};$("message").textContent=`GPS activo · precisión aproximada ${Math.round(c.accuracy)} m${h==null?" · rumbo no disponible":""}`;evaluate()},e=>{$("message").textContent=({1:"Permiso de ubicación denegado. Revisá Ajustes de Safari.",2:"No se pudo determinar la ubicación.",3:"Se agotó el tiempo para obtener GPS."})[e.code]||e.message;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;releaseAwake();$("start").textContent="Activar GPS"},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});$("start").textContent="Pausar GPS";keepAwake()}
+function startGPS(){if(!navigator.geolocation){$("message").textContent="Este navegador no ofrece geolocalización.";return}if(!isSecureContext){$("message").textContent="El GPS requiere HTTPS.";return}if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;releaseAwake();anchor=null;lastHeading=null;current=null;$("start").textContent="Activar GPS";$("message").textContent="GPS pausado.";window.RLScreen?.setGps(false);window.RLScreen?.update({state:""});return}$("message").textContent="Solicitando permiso de ubicación…";watchId=navigator.geolocation.watchPosition(p=>{const c=p.coords,n={lat:c.latitude,lon:c.longitude},h=updateHeading(c);current={...n,heading:h,speedKmh:c.speed==null?null:Math.max(0,c.speed*3.6),accuracy:c.accuracy};window.RLScreen?.setGps(true,c.accuracy);$("message").textContent=`GPS activo · precisión aproximada ${Math.round(c.accuracy)} m${h==null?" · rumbo no disponible":""}`;evaluate()},e=>{$("message").textContent=({1:"Permiso de ubicación denegado. Revisá Ajustes de Safari.",2:"No se pudo determinar la ubicación.",3:"Se agotó el tiempo para obtener GPS."})[e.code]||e.message;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;releaseAwake();$("start").textContent="Activar GPS";window.RLScreen?.setGps(false)},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});$("start").textContent="Pausar GPS";keepAwake()}
 // ---- Botón de marcado ----
 function newId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
 function buzz(p){try{navigator.vibrate?.(p)}catch{}}
@@ -128,7 +130,7 @@ $("clear").onclick=()=>{if(radars.length&&confirm("¿Eliminar todos los radares 
 const LIGHT={svc:"7a6b0001-5f2c-4d8e-9b1a-52adf0c0ffee",state:"7a6b0002-5f2c-4d8e-9b1a-52adf0c0ffee",btn:"7a6b0003-5f2c-4d8e-9b1a-52adf0c0ffee"};
 let lDev=null,lState=null,lCode=0,lSent=null,lBusy=false,lWanted=false;
 function lightWarn(t){lastMark=null;lastWrong=null;flash(t,"warn");$("message").textContent=t}
-function lightUI(txt,on){$("lightBtn").textContent=on?"💡 Luz conectada · desconectar":"💡 Conectar luz";$("lightBtn").classList.toggle("on",!!on);$("lightDot").hidden=!on;if(txt)$("message").textContent=txt}
+function lightUI(txt,on){$("lightBtn").textContent=on?"💡 Luz conectada · desconectar":"💡 Conectar luz";$("lightBtn").classList.toggle("on",!!on);$("lightDot").hidden=!on;window.RLScreen?.setLight(on);if(txt)$("message").textContent=txt}
 async function lightSend(force){
   if(!lState||lBusy)return;const bright=document.body.classList.contains("dim")?40:200,pkt=[lCode,bright,0],key=pkt.join();
   if(!force&&key===lSent)return;lBusy=true;
@@ -155,4 +157,5 @@ setInterval(()=>lightSend(true),3000); // latido: si la luz no recibe nada en 20
 function autoDim(){const h=new Date().getHours();document.body.classList.toggle("dim",h>=20||h<7)}autoDim();setInterval(autoDim,60000);
 // Vencer radares móviles aunque la app siga abierta
 setInterval(()=>{const v=radars.filter(r=>r.type!=="mobile"||Date.now()-r.createdAt<MOBILE_TTL);if(v.length!==radars.length){radars=v;save();evaluate()}},60000);renderRadars();loadOfficial();
+window.RLScreen?.bind({mark:tap,wrong:()=>$("wrongWay").click(),gps:startGPS});
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
