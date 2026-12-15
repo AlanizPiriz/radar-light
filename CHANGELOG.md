@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.1.0 (2026-12-15)
+- La app le manda a la luz la distancia al radar, el límite, tu velocidad y si es móvil (paquete de 8 bytes).
+  El firmware viejo lee solo los primeros 3 bytes, así que sigue andando igual.
+- Firmware nuevo `firmware/radar_light_pantalla` (v0.4) para la luz con pantalla TFT 1.8" ST7735:
+  distancia, límite, velocidad, color del estado, fondo rojo que parpadea, ojos cada 20 s sin radar,
+  aviso en pantalla al marcar un radar con el botón.
+
 ## 1.0.1 (2026-12-14)
 - Si faltan archivos en el servidor, la app lo dice en pantalla en vez de quedar en blanco.
 - El service worker se instala aunque falte algún archivo.

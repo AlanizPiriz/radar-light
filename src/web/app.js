@@ -14,7 +14,7 @@ import { createAlertSound, unlockAudio, SOUNDS, vibrate } from "./sound.js";
 import { createMenu } from "./menu.js";
 import { createScreen } from "../screen/screen.js";
 
-export const VERSION = "1.0.1";
+export const VERSION = "1.1.0";
 const $ = (id) => document.getElementById(id);
 const DATA_URLS = ["data/radars-uy.json", "radars-uy.json", "data/radars-ejemplo.json"];
 const SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
@@ -40,7 +40,11 @@ const light = createLight({ onStatus: lightStatus, onButton: lightButton, autoRe
 function isNight() { const h = new Date().getHours(); return h >= 20 || h < 7; }
 function lightPacket() {
   const b = S.lightBrightness === "auto" ? (isNight() ? BRIGHTNESS.low : 200) : BRIGHTNESS[S.lightBrightness] ?? 200;
-  return encodeState(STATE_CODE[alert.state] || 0, b, { mute: S.mute, redContinuous: S.redContinuous });
+  const r = alert.radar, speed = current?.speedKmh;
+  return encodeState(STATE_CODE[alert.state] || 0, b, { mute: S.mute, redContinuous: S.redContinuous }, {
+    dist: r ? alert.dist : null, limit: r?.limit ?? null, speed: speed == null ? null : speed,
+    mobile: r?.type === "mobile", noSense: !!r && r.heading == null, gps: gpsState === "on",
+  });
 }
 const lightSend = (force) => light.send(lightPacket(), force);
 setInterval(() => lightSend(true), 3000); // latido: si la luz no recibe nada en 20 s se pone azul

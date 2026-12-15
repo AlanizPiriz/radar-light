@@ -71,6 +71,7 @@ radar-light/
 ├─ data/                   bases de radares (radars-ejemplo.json; poné acá radars-uy.json)
 ├─ tools/                  scripts Python (build_radars.py, mapa, conteo)
 ├─ firmware/radar_light_ble/  código de la luz (Arduino, ESP32-C3)
+├─ firmware/radar_light_pantalla/  código de la luz con pantalla TFT
 ├─ tests/                  pruebas de la lógica (npm test)
 └─ docs/capturas/          capturas de pantalla
 ```
@@ -94,7 +95,12 @@ y el botón de la campana silencia también la luz. Con la protoboard de 1 LED, 
 
 Cargarlo: Arduino IDE → placa *ESP32C3 Dev Module* → librería *Adafruit NeoPixel* → Subir.
 
-Protocolo (app → luz, 3 bytes): `[estado 0-3, brillo 0-255, flags]`, flags bit0 = silencio, bit1 = pitido continuo en rojo.
+**Luz con pantalla:** `firmware/radar_light_pantalla/` **v0.4** (TFT 1.8" ST7735 128x160). Cables y librerías en su `LEEME.txt`.
+Muestra distancia, límite, velocidad, color del estado y los ojos cuando no hay radar. Necesita la app 1.1+.
+
+Protocolo (app → luz, 8 bytes): `[estado 0-3, brillo 0-255, flags, distancia lo, distancia hi, límite, velocidad, info]`.
+flags bit0 = silencio, bit1 = pitido continuo en rojo. Distancia en metros (65535 = sin radar), límite 0 = sin dato,
+velocidad 255 = sin dato, info bit0 = móvil, bit1 = sentido desconocido, bit2 = GPS ok. El firmware sin pantalla lee solo los 3 primeros.
 Luz → app: 1 = radar fijo, 2 = móvil, 3 = “no es mi sentido”.
 
 ## Para la app Android / iPhone
