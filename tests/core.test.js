@@ -67,6 +67,8 @@ test("paquete para la luz", () => {
   assert.deepEqual([...encodeState(1, 40, { mute: true, redContinuous: false })], [1, 40, 1]);
   // Paquete largo para la luz con pantalla: 350 m, 60 km/h, a 72 km/h, móvil, con GPS
   assert.deepEqual([...encodeState(3, 200, {}, { dist: 350, limit: 60, speed: 71.6, mobile: true, gps: true })], [3, 200, 2, 350 & 255, 350 >> 8, 60, 72, 5]);
+  // Con estilo de ojos (firmware 0.5+): "robot" = 5, cada 30 s, contador 7
+  assert.deepEqual([...encodeState(0, 200, {}, { eyes: { style: "robot", every: 30, nonce: 7 } })].slice(8), [5, 30, 7]);
   // Sin radar ni velocidad
   assert.deepEqual([...encodeState(0, 200, {}, { dist: null, limit: null, speed: null })], [0, 200, 2, 255, 255, 0, 255, 0]);
 });

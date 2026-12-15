@@ -1,12 +1,14 @@
-// Radar Light - luz de tablero CON PANTALLA (ESP32-C3 SuperMini + TFT 1.8" ST7735 128x160)   v0.4
+// Radar Light - luz de tablero CON PANTALLA (ESP32-C3 SuperMini + TFT 1.8" ST7735 128x160)   v0.5
 //
 // Hace todo lo de la luz v0.3 (LED, botón, pitidos, Bluetooth con la app) y además muestra en la pantalla:
 //   sin conexión  -> pantalla negra con "Esperando la app" en azul (y el LED con destello azul)
 //   conectada     -> pantalla negra; cada 20 s aparecen los dos ojos para avisar que está prendida
 //   VERDE/NARANJA -> barra de color arriba, distancia al radar, tipo de radar, límite y tu velocidad
 //   ROJO          -> todo lo anterior y el fondo parpadea en rojo, pitido continuo (si está activado en la app)
-// Necesita la app Radar Light 1.1 o más nueva (la 1.0 no manda distancia, límite ni velocidad:
-// con la 1.0 se ven solo los colores).
+// v0.5: 6 estilos de ojos (se eligen en la app: Ajustes > Pantalla > Animación de espera), el intervalo
+//       también viene de la app, "Ver animación" y "Simular radar" de la app se ven en la pantallita.
+// Necesita la app Radar Light 1.2 o más nueva. Con la 1.1 anda con los ojos de siempre; con la 1.0 solo
+// se ven los colores (no manda distancia, límite ni velocidad).
 //
 // Botón: 1 toque = radar fijo · 2 toques = móvil/control · mantener 1 s = "no es mi sentido"
 //
@@ -33,14 +35,14 @@
 #include <BLEUtils.h>
 #include <BLE2902.h>
 
-#define VERSION "0.4"
+#define VERSION "0.5"
 
 // ---- Pines y ajustes ----
 const int PIN_LED = 5, PIN_BOTON = 4, PIN_BUZZER = 3, CANT_LEDS = 1;   // protoboard: 1 LED (placa PRO: poné 4)
 const int TFT_SCK = 6, TFT_MOSI = 7, TFT_CS = 10, TFT_DC = 0, TFT_RST = 1;
 const int VOLUMEN = 60;                     // 0 (mudo) a 128 (máximo)
 const unsigned long SIN_DATOS_MS = 20000;   // sin mensajes de la app -> modo "buscando"
-const unsigned long OJOS_CADA_MS = 20000;   // cada cuánto aparecen los ojos cuando no hay radar
+unsigned long ojosCadaMs = 20000;           // cada cuánto aparecen los ojos cuando no hay radar (lo cambia la app)
 
 // Si los colores salen cambiados (el rojo se ve azul) o queda una franja con puntitos en un borde,
 // probá cambiar INITR_BLACKTAB por INITR_GREENTAB o INITR_REDTAB.
@@ -54,6 +56,7 @@ const unsigned long OJOS_CADA_MS = 20000;   // cada cuánto aparecen los ojos cu
 #define ESTADO_UUID     "7a6b0002-5f2c-4d8e-9b1a-52adf0c0ffee"  // app -> luz: [estado, brillo, flags, dist lo, dist hi, límite, velocidad, info]
 #define BOTON_UUID      "7a6b0003-5f2c-4d8e-9b1a-52adf0c0ffee"  // luz -> app: 1, 2 o 3 (notificación)
 
+const uint8_t CANT_ESTILOS = 6;
 enum Estado : uint8_t { APAGADO = 0, VERDE = 1, NARANJA = 2, ROJO = 3 };
 const uint16_t SIN_DIST = 0xFFFF;
 const uint8_t SIN_LIMITE = 0, SIN_VELOCIDAD = 255;
@@ -69,6 +72,9 @@ volatile bool conectado = false;
 volatile uint8_t estado = APAGADO, brillo = 160, flags = 0;   // flags bit0 = silencio, bit1 = pitido continuo en rojo
 volatile uint16_t distancia = SIN_DIST;
 volatile uint8_t limite = SIN_LIMITE, velocidad = SIN_VELOCIDAD, info = 0;
+volatile uint8_t estiloOjos = 0;            // 0 dos ojos, 1 ojo verde, 2 curiosos, 3 dormilón, 4 felices, 5 robot
+volatile uint8_t pedidoOjos = 0;            // la app lo cambia para "mostrá los ojos ya"
+volatile bool verOjosYa = false;
 volatile bool hayNuevoEstado = false;
 volatile unsigned long ultimoMensaje = 0;
 const unsigned long PITIDO_ROJO_MS = 900;   // cada cuánto pita mientras está en rojo
@@ -122,6 +128,11 @@ class EscrituraEstado : public BLECharacteristicCallbacks {
       limite = d[5];
       velocidad = d[6];
       info = d[7];
+      if (n >= 11) {                        // app 1.2+: estilo de ojos, cada cuántos segundos, "ver ahora"
+        if (d[8] < CANT_ESTILOS) estiloOjos = d[8];
+        if (d[9] >= 5) ojosCadaMs = d[9] * 1000UL;
+        if (d[10] != pedidoOjos) { pedidoOjos = d[10]; verOjosYa = true; }
+      }
     } else {                                // app vieja: solo colores
       distancia = SIN_DIST; limite = SIN_LIMITE; velocidad = SIN_VELOCIDAD; info = 0;
     }
@@ -314,19 +325,123 @@ float parpado(float t) {   // 0 = cerrado, 1 = abierto
   if (t < 5400) return 1 - suave((t - 4900) / 500);
   return 0;
 }
-void pantallaOjos(unsigned long t, uint8_t semilla) {
-  lienzo.fillScreen(NEGRO);
-  float a = t < 300 ? t / 300.0 : t > 5400 ? max(0.0, 1 - (t - 5400) / 400.0) : 1;   // aparece y se apaga suave
-  uint16_t c = rgb(255 * a, 240 * a, 215 * a);
-  float gx, gy; mirada(t, gx, gy);
-  float o = parpado(t), ew = 22, eh = 42, sep = 30;
-  float cx = 80 + ((semilla % 7) - 3) * 3, cy = 64 + ((semilla / 7 % 5) - 2) * 3;   // cambia un poquito de lugar cada vez
+// Cada estilo dibuja un cuadro en el instante t (ms). a = brillo (0..1) para aparecer y apagarse suave.
+// cx, cy = centro (se corre un poquito cada vez). gx, gy = hacia dónde mira (-1..1). o = párpado (0 cerrado..1 abierto).
+uint16_t rgbA(float r, float g, float b, float a) { return rgb(r * a, g * a, b * a); }
+
+void ojosPastilla(float t, float cx, float cy, float a, float gx, float gy, float o) {     // 0: dos ojos blanco cálido
+  uint16_t c = rgbA(255, 240, 215, a);
+  float ew = 22, eh = 42, sep = 30;
   for (int s = -1; s <= 1; s += 2) {
     float cerca = (s == (gx > 0 ? 1 : gx < 0 ? -1 : 0)) ? 1 + .12 * fabs(gx) : 1 - .1 * fabs(gx);  // el ojo del lado al que mira, más grande
     float hh = max(eh * o * cerca, ew * .18f), ww = ew * cerca;
     float x = cx + s * sep + gx * 10, y = cy + gy * 13;
     int r = min(ww, hh) / 2;
     lienzo.fillRoundRect(x - ww / 2, y - hh / 2, ww, hh, r, c);
+  }
+}
+
+void ojoVerde(float t, float cx, float cy, float a, float gx, float gy, float o) {         // 1: un ojo verde con iris
+  const float ew = 116, eh = 58;
+  uint16_t borde = rgbA(62, 224, 143, a), fondo = rgbA(3, 19, 11, a), brillo = rgbA(255, 255, 255, a * .85);
+  if (o < .04) {   // cerrado: una línea apenas curvada
+    for (int x = -ew / 2; x <= ew / 2; x++) { float k = (x + ew / 2) / ew; int y = cy + eh * .22 * 2 * k * (1 - k); lienzo.fillRect(cx + x, y, 1, 2, borde); }
+    return;
+  }
+  float ir = eh * .4, ix = gx * ew * .26, iy = gy * eh * .17, sq = 1 - .22 * fabs(gx);
+  float pr = ir * (.4 + .05 * sin(t / 400.0)), hx = ix - ir * .32 * sq, hy = iy - ir * .36, hr = ir * .13;
+  for (int x = -ew / 2; x <= ew / 2; x++) {
+    float k = (x + ew / 2) / ew, curva = 2 * k * (1 - k);
+    int arriba = -eh * 1.05 * o * curva, abajo = eh * .95 * o * curva;
+    for (int y = arriba; y <= abajo; y++) {
+      float dx = (x - ix) / sq, dy = y - iy, d = sqrt(dx * dx + dy * dy);
+      uint16_t c = fondo;
+      if (d < pr) c = NEGRO;
+      else if (d < ir) { float f = (d - pr) / (ir - pr); f = f < .5 ? .7 + f * .6 : 1.3 - f * .6; c = rgbA(62, 224, 143, a * f); }
+      if ((x - hx) * (x - hx) + (y - hy) * (y - hy) < hr * hr) c = brillo;
+      lienzo.drawPixel(cx + x, cy + y, c);
+    }
+    lienzo.fillRect(cx + x, cy + arriba - 1, 1, 2, borde);
+    lienzo.fillRect(cx + x, cy + abajo, 1, 2, borde);
+  }
+}
+
+void ojosCuriosos(float t, float cx, float cy, float a, float gx, float gy, float o) {    // 2: blancos redondos con pupila
+  const int R = 25;
+  uint16_t blanco = rgbA(255, 255, 255, a), pupila = rgbA(20, 24, 40, 1);
+  for (int s = -1; s <= 1; s += 2) {
+    int ex = cx + s * 36 + gx * 4, ey = cy + gy * 4;
+    lienzo.fillCircle(ex, ey, R, blanco);
+    int px = ex + gx * 12, py = ey + gy * 10;
+    lienzo.fillCircle(px, py, 11, pupila);
+    lienzo.fillCircle(px - 4, py - 4, 3, blanco);
+    int tapa = (2 * R + 3) * (1 - o);                          // párpado que baja desde arriba
+    if (tapa > 0) {
+      lienzo.fillRect(ex - R - 2, ey - R - 2, 2 * R + 5, tapa, NEGRO);
+      if (o < .97) lienzo.fillRect(ex - R + 4, ey - R - 2 + tapa, 2 * R - 7, 2, rgbA(140, 140, 150, a));
+    }
+  }
+}
+
+void ojosDormilon(float t, float cx, float cy, float a, float gx, float gy, float o) {    // 3: medio dormidos, con "z"
+  const int R = 22;
+  // abiertos a medias; a los 2,5 s se le cierran y se despierta de golpe
+  float abre = o * (t < 2500 ? .42 + .04 * sin(t / 300.0) : t < 3300 ? .42 * (1 - suave((t - 2500) / 800)) : t < 3500 ? .75 : .42);
+  uint16_t c = rgbA(255, 225, 170, a);
+  for (int s = -1; s <= 1; s += 2) {
+    int ex = cx + s * 34 + gx * 3, ey = cy - 6;
+    lienzo.fillCircle(ex, ey, R, c);
+    int tapa = (2 * R + 2) * (1 - abre);
+    lienzo.fillRect(ex - R - 2, ey - R - 2, 2 * R + 5, tapa, NEGRO);
+    lienzo.fillRect(ex - R + 1, ey - R - 2 + tapa, 2 * R - 1, 3, c);                  // borde del párpado
+  }
+  for (int i = 0; i < 2; i++) {                                // dos "z" que suben y se apagan
+    float k = fmod(t / 1800.0 + i * .5, 1.0), za = a * (k < .2 ? k / .2 : 1 - (k - .2) / .8);
+    lienzo.setFont(i ? &FreeSansBold9pt7b : &FreeSansBold12pt7b);
+    lienzo.setTextColor(rgbA(150, 170, 255, za));
+    lienzo.setCursor(cx + 52 + k * 14, cy - 18 - k * 34);
+    lienzo.print("z");
+  }
+}
+
+void ojosFelices(float t, float cx, float cy, float a, float gx, float gy, float o) {     // 4: ^ ^ contentos que saltan
+  uint16_t c = rgbA(255, 214, 10, a), cachete = rgbA(255, 90, 120, a * .8);
+  float salto = (t > 900 && t < 4600) ? fabs(sin(t / 260.0)) * -6 : 0;
+  for (int s = -1; s <= 1; s += 2) {
+    float ex = cx + s * 34 + gx * 8, ey = cy + 8 + salto;
+    float medio = o * PI / 2;                                  // el arco "crece" desde arriba
+    for (float ang = PI / 2 - medio; ang <= PI / 2 + medio; ang += .05)
+      lienzo.fillCircle(ex + cos(ang) * 18, ey - sin(ang) * 18, 3, c);
+    if (o > .5) lienzo.fillCircle(ex + s * 10, ey + 14, 6, cachete);
+  }
+}
+
+void ojosRobot(float t, float cx, float cy, float a, float gx, float gy, float o) {       // 5: pantallitas celestes de robot
+  uint16_t c = rgbA(0, 210, 255, a), claro = rgbA(190, 245, 255, a);
+  int barrido = (int)(t / 12) % 60;
+  for (int s = -1; s <= 1; s += 2) {
+    int w = 42, h = max(26 * o, 2.0f), ex = cx + s * 32 + gx * 10, ey = cy + gy * 12;
+    int x0 = ex - w / 2, y0 = ey - h / 2;
+    lienzo.fillRect(x0, y0, w, h, c);
+    for (int y = y0 + 2; y < y0 + h; y += 3) lienzo.drawFastHLine(x0, y, w, NEGRO);   // líneas de pantalla
+    if (h > 6 && barrido < h) lienzo.drawFastHLine(x0, y0 + barrido, w, claro);       // barrido brillante
+    lienzo.drawRect(x0 - 3, y0 - 3, w + 6, h + 6, rgbA(0, 90, 120, a));
+  }
+}
+
+void pantallaOjos(unsigned long t, uint8_t semilla) {
+  lienzo.fillScreen(NEGRO);
+  float a = t < 300 ? t / 300.0 : t > 5400 ? max(0.0, 1 - (t - 5400) / 400.0) : 1;   // aparece y se apaga suave
+  float gx, gy; mirada(t, gx, gy);
+  float o = parpado(t);
+  float cx = 80 + ((semilla % 7) - 3) * 3, cy = 64 + ((semilla / 7 % 5) - 2) * 3;   // cambia un poquito de lugar cada vez
+  switch (estiloOjos) {
+    case 1: ojoVerde(t, cx, cy, a, gx, gy, o); break;
+    case 2: ojosCuriosos(t, cx, cy, a, gx, gy, o); break;
+    case 3: ojosDormilon(t, cx, cy, a, gx, gy, o); break;
+    case 4: ojosFelices(t, cx, cy, a, gx, gy, o); break;
+    case 5: ojosRobot(t, cx, cy, a, gx, gy, o); break;
+    default: ojosPastilla(t, cx, cy, a, gx, gy, o);
   }
 }
 
@@ -408,11 +523,12 @@ void mostrar() {
     return;
   }
   // Sin radar: negro, y cada tanto los ojos
+  if (verOjosYa) { verOjosYa = false; ojosDesde = 0; proximosOjos = t; }
   if (!ojosDesde && t >= proximosOjos) { ojosDesde = t ? t : 1; semillaOjos = esp_random() & 0xFF; }
   if (ojosDesde) {
     unsigned long dt = t - ojosDesde;
     if (dt < OJOS_DURAN) { pantallaOjos(dt, semillaOjos); enviarPantalla(); ultimaFirma = 0xC0000000; return; }
-    ojosDesde = 0; proximosOjos = t + OJOS_CADA_MS;
+    ojosDesde = 0; proximosOjos = t + ojosCadaMs;
   }
   uint32_t firma = 0xD0000000 | ((info & INFO_GPS) ? 1 : 0);
   if (firma != ultimaFirma) {

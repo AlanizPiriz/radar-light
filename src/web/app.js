@@ -14,7 +14,7 @@ import { createAlertSound, unlockAudio, SOUNDS, vibrate } from "./sound.js";
 import { createMenu } from "./menu.js";
 import { createScreen } from "../screen/screen.js";
 
-export const VERSION = "1.1.1";
+export const VERSION = "1.2.0";
 const $ = (id) => document.getElementById(id);
 const DATA_URLS = ["data/radars-uy.json", "radars-uy.json", "data/radars-ejemplo.json"];
 const SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
@@ -32,7 +32,8 @@ const saveSettings = () => save(KEYS.settings, S);
 const saveRadars = () => { save(KEYS.radars, radars); menu.rerender(); };
 
 // ---------- Salidas: pantalla completa, sonido, luz ----------
-const screen = createScreen({ settings: () => S, onDemoState: (st) => sound.update(st) });
+const screen = createScreen({ settings: () => S, onDemoState: (st) => sound.update(st), onDemoData: () => lightSend() });
+let eyesNonce = 0; // cambia para que la luz con pantalla pase los ojos enseguida
 const phoneSoundOn = () => !S.mute && S.phoneSound && (S.phoneSoundWithLight || !light.connected);
 const sound = createAlertSound({ enabled: phoneSoundOn, redContinuous: () => S.redContinuous, vibrate: () => S.vibrate && !S.mute });
 const light = createLight({ onStatus: lightStatus, onButton: lightButton, autoRetry: () => S.lightAuto });
@@ -40,10 +41,14 @@ const light = createLight({ onStatus: lightStatus, onButton: lightButton, autoRe
 function isNight() { const h = new Date().getHours(); return h >= 20 || h < 7; }
 function lightPacket() {
   const b = S.lightBrightness === "auto" ? (isNight() ? BRIGHTNESS.low : 200) : BRIGHTNESS[S.lightBrightness] ?? 200;
+  const eyes = { style: S.anim, every: S.every, nonce: eyesNonce }, flags = { mute: S.mute, redContinuous: S.redContinuous };
+  const demo = screen.demoData; // "Simular radar": la luz muestra lo mismo que la simulación
+  if (demo) return encodeState(STATE_CODE[demo.state] || 0, b, flags, {
+    dist: demo.state ? demo.dist : null, limit: demo.limit ?? null, speed: demo.speed ?? null, mobile: demo.type === "mobile", gps: true, eyes });
   const r = alert.radar, speed = current?.speedKmh;
-  return encodeState(STATE_CODE[alert.state] || 0, b, { mute: S.mute, redContinuous: S.redContinuous }, {
+  return encodeState(STATE_CODE[alert.state] || 0, b, flags, {
     dist: r ? alert.dist : null, limit: r?.limit ?? null, speed: speed == null ? null : speed,
-    mobile: r?.type === "mobile", noSense: !!r && r.heading == null, gps: gpsState === "on",
+    mobile: r?.type === "mobile", noSense: !!r && r.heading == null, gps: gpsState === "on", eyes,
   });
 }
 const lightSend = (force) => light.send(lightPacket(), force);
@@ -211,6 +216,8 @@ function setSetting(k, v) {
   S[k] = v; saveSettings();
   if (k === "mute") { muteUI(); lightSend(); }
   if (["screen", "anim", "every"].includes(k)) screen.settingsChanged();
+  if (k === "anim") { eyesNonce++; lightSend(); } // la luz con pantalla muestra el estilo nuevo enseguida
+  if (k === "every") lightSend();
   if (["greenRange", "orangeRange", "margin"].includes(k)) evaluate();
   if (["lightBrightness", "redContinuous"].includes(k)) lightSend();
   if (k === "nightDim") autoDim();
@@ -326,7 +333,7 @@ const menu = createMenu({
   pages: PAGES, get: (k) => S[k], set: setSetting, onPage: (id) => document.getElementById("menuBody") && PAGES.some((p) => p.id === id) && fillPage(id),
   actions: {
     testSound: () => { unlockAudio(); SOUNDS.test(); },
-    demoAnim: () => { menu.close(); screen.demo("ojo"); },
+    demoAnim: () => { menu.close(); screen.demo("ojo"); eyesNonce++; lightSend(); },
     demoAll: () => { menu.close(); unlockAudio(); screen.demo("todo"); },
     lightOn: () => light.connect(),
     lightOff: () => light.disconnect(),

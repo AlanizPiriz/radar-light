@@ -16,7 +16,7 @@ const DEMOS = {
 };
 
 /** settings(): devuelve los ajustes actuales {screen, anim, every}. onDemoState(state): para que la app haga sonar la simulación. */
-export function createScreen({ settings, onDemoState = () => {} }) {
+export function createScreen({ settings, onDemoState = () => {}, onDemoData = () => {} }) {
   const mq = matchMedia("(orientation: landscape) and (max-height: 540px)");
   const el = $("scr"), cv = $("scrAnim"), ctx = cv.getContext("2d");
   let data = { state: "" }, gps = false, light = false, acc = null, shown = false, anim = null, raf = 0, idleTimer = null, demo = null, cw = 0, ch = 0;
@@ -79,10 +79,11 @@ export function createScreen({ settings, onDemoState = () => {} }) {
       if (s >= D.len) { stopDemo(); return; }
       const nd = D.at(s), was = demo.data.state; demo.data = nd;
       if (was !== nd.state) onDemoState(nd.state);
+      onDemoData(nd);
       if (nd.state || was !== nd.state) render();
     }, 150);
   }
-  function stopDemo() { if (!demo) return; clearInterval(demo.timer); demo = null; onDemoState(""); stopAnim(); refresh(); }
+  function stopDemo() { if (!demo) return; clearInterval(demo.timer); demo = null; onDemoState(""); onDemoData(null); stopAnim(); refresh(); }
 
   mq.addEventListener?.("change", refresh);
   addEventListener("resize", () => { if (anim) size(); });
@@ -101,6 +102,8 @@ export function createScreen({ settings, onDemoState = () => {} }) {
     settingsChanged() { refresh(); if (shown && !anim) scheduleAnim(); },
     demo: startDemo,
     get demoRunning() { return !!demo; },
+    /** Datos de la simulación en curso (para mandarlos también a la luz), o null. */
+    get demoData() { return demo ? demo.data : null; },
     bind(h) {
       $("scrMark").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (!demo) h.mark?.(); });
       $("scrMark").addEventListener("contextmenu", (e) => e.preventDefault());

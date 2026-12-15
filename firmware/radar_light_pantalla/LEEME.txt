@@ -1,8 +1,8 @@
-RADAR LIGHT CON PANTALLA  (firmware v0.4)
+RADAR LIGHT CON PANTALLA  (firmware v0.5)
 ==========================================
 
 Pantalla: TFT 1.8" ST7735, 128x160, SPI (la roja con 8 pines).
-Necesita la app Radar Light 1.1 o más nueva (con la 1.0 solo se ven los colores).
+Necesita la app Radar Light 1.2 o más nueva (ahí elegís el estilo de ojos: Ajustes > Pantalla).
 
 CABLES DE LA PANTALLA (con la placa DESENCHUFADA del USB)
   Pantalla      ->  ESP32-C3 SuperMini

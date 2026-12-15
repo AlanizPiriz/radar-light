@@ -95,8 +95,8 @@ y el botón de la campana silencia también la luz. Con la protoboard de 1 LED, 
 
 Cargarlo: Arduino IDE → placa *ESP32C3 Dev Module* → librería *Adafruit NeoPixel* → Subir.
 
-**Luz con pantalla:** `firmware/radar_light_pantalla/` **v0.4** (TFT 1.8" ST7735 128x160). Cables y librerías en su `LEEME.txt`.
-Muestra distancia, límite, velocidad, color del estado y los ojos cuando no hay radar. Necesita la app 1.1+.
+**Luz con pantalla:** `firmware/radar_light_pantalla/` **v0.5** (TFT 1.8" ST7735 128x160). Cables y librerías en su `LEEME.txt`.
+Muestra distancia, límite, velocidad, color del estado y los ojos cuando no hay radar. 6 estilos de ojos (los elegís en la app). Necesita la app 1.2+.
 
 Protocolo (app → luz, 8 bytes): `[estado 0-3, brillo 0-255, flags, distancia lo, distancia hi, límite, velocidad, info]`.
 flags bit0 = silencio, bit1 = pitido continuo en rojo. Distancia en metros (65535 = sin radar), límite 0 = sin dato,

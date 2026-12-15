@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.2.0 (2026-12-15)
+- 4 estilos de ojos nuevos: curiosos, dormilón, felices y robot (Ajustes → Pantalla → Animación de espera).
+- La luz con pantalla (firmware 0.5) usa el mismo estilo de ojos y el mismo intervalo que elegís en la app.
+- "Ver animación" y "Simular radar" también se ven en la pantallita de la luz.
+
 ## 1.1.1 (2026-12-15)
 - La pantalla del celular ya no se apaga mientras el GPS está andando: se vuelve a pedir el bloqueo de pantalla
   cuando el sistema lo suelta, y donde no existe (Bluefy, iPhone viejo) se usa un video negro mudo en bucle.
