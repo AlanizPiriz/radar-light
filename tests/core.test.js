@@ -18,6 +18,20 @@ test("verde, naranja y rojo según distancia y velocidad", () => {
   assert.equal(evaluate({ ...north(P, 300), heading: 0, speedKmh: 40 }, [r]).state, "orange");
   assert.equal(evaluate({ ...P, heading: 0, speedKmh: 56 }, [r]).state, "red"); // 60 - 5
   assert.equal(evaluate({ ...P, heading: 0, speedKmh: 54 }, [r], { margin: 5 }).state, "green");
+  // Modo velocidad (límite 60, naranja desde 10 abajo): verde hasta 49, naranja 50-60, rojo desde 61; a 300 m igual
+  const sp = { mode: "speed", yellowMargin: 10 };
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 49 }, [r], sp).state, "green");
+  assert.equal(evaluate({ ...north(P, 300), heading: 0, speedKmh: 49 }, [r], sp).state, "green");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 50 }, [r], sp).state, "orange");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 60.4 }, [r], sp).state, "orange");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 61 }, [r], sp).state, "red");
+  // Colchón al bajar: venía en rojo y bajó a 60 -> sigue rojo; a 58 -> naranja. Venía naranja a 49 -> sigue naranja.
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 60 }, [r], { ...sp, prev: "red" }).state, "red");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 58 }, [r], { ...sp, prev: "red" }).state, "orange");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 49 }, [r], { ...sp, prev: "orange" }).state, "orange");
+  assert.equal(evaluate({ ...P, heading: 0, speedKmh: 47 }, [r], { ...sp, prev: "orange" }).state, "green");
+  // Sin velocidad: vuelve a la distancia
+  assert.equal(evaluate({ ...north(P, 300), heading: 0, speedKmh: null }, [r], sp).state, "orange");
 });
 
 test("no avisa en la mano contraria ni si quedó atrás", () => {

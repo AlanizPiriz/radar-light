@@ -14,7 +14,7 @@ import { createAlertSound, unlockAudio, SOUNDS, vibrate } from "./sound.js";
 import { createMenu } from "./menu.js";
 import { createScreen } from "../screen/screen.js";
 
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 const $ = (id) => document.getElementById(id);
 const DATA_URLS = ["data/radars-uy.json", "radars-uy.json", "data/radars-ejemplo.json"];
 const SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
@@ -57,7 +57,7 @@ setInterval(() => lightSend(true), 3000); // latido: si la luz no recibe nada en
 // ---------- Evaluación de alertas ----------
 function evaluate() {
   if (!current) return;
-  alert = evaluateAlerts(current, combine(radars, base, limits, osmLimits), { greenRange: S.greenRange, orangeRange: S.orangeRange, margin: S.margin, wrongWay: wrong });
+  alert = evaluateAlerts(current, combine(radars, base, limits, osmLimits), { greenRange: S.greenRange, orangeRange: S.orangeRange, margin: S.margin, mode: S.alertMode, yellowMargin: S.yellowMargin, prev: alert.state, wrongWay: wrong });
   const { state, radar: r, dist: d } = alert;
   $("speed").textContent = current.speedKmh == null ? "—" : Math.round(current.speedKmh);
   sound.update(state); lightSend();
@@ -75,9 +75,10 @@ function evaluate() {
   $("limit").textContent = r.limit != null ? r.limit + " km/h" : "Sin dato";
   $("distance").textContent = formatDistance(d); $("heroDist").hidden = false; $("heroDistVal").textContent = formatDistance(d);
   const ok = r.note ? "Venís bien · " + r.note : "Venís bien";
-  if (state === "red") setHero("red", "VELOCIDAD ALTA", "Reducí la velocidad de forma segura", "ROJO · alerta preventiva");
-  else if (state === "orange") setHero("orange", "RADAR PRÓXIMO", ok, `NARANJA · ${S.orangeRange} m`);
-  else setHero("green", "RADAR ADELANTE", ok, `VERDE · ${S.greenRange} m`);
+  const bySpeed = S.alertMode === "speed" && r.limit != null && current.speedKmh != null;
+  if (state === "red") setHero("red", bySpeed ? "TE PASASTE DEL LÍMITE" : "VELOCIDAD ALTA", "Reducí la velocidad de forma segura", "ROJO · alerta preventiva");
+  else if (state === "orange") setHero("orange", bySpeed ? "CERCA DEL LÍMITE" : "RADAR PRÓXIMO", bySpeed ? "Radar adelante · cuidá la velocidad" : ok, bySpeed ? `NARANJA · a ${S.yellowMargin} km/h del límite` : `NARANJA · ${S.orangeRange} m`);
+  else setHero("green", "RADAR ADELANTE", ok, bySpeed ? "VERDE · vas bien" : `VERDE · ${S.greenRange} m`);
   screen.update({ state, speed: current.speedKmh, limit: r.limit, dist: d, type: r.type || "fixed", noSense: r.heading == null });
 }
 function setHero(c, t, d, m) {
@@ -218,7 +219,7 @@ function setSetting(k, v) {
   if (["screen", "anim", "every"].includes(k)) screen.settingsChanged();
   if (k === "anim") { eyesNonce++; lightSend(); } // la luz con pantalla muestra el estilo nuevo enseguida
   if (k === "every") lightSend();
-  if (["greenRange", "orangeRange", "margin"].includes(k)) evaluate();
+  if (["greenRange", "orangeRange", "margin", "alertMode", "yellowMargin"].includes(k)) evaluate();
   if (["lightBrightness", "redContinuous"].includes(k)) lightSend();
   if (k === "nightDim") autoDim();
   menu.rerender();
@@ -226,14 +227,16 @@ function setSetting(k, v) {
 const yes = (v) => (v ? "Sí" : "No");
 const PAGES = [
   { id: "alerts", group: "Manejo", icon: "🔔", title: "Alertas y sonido",
-    summary: () => S.mute ? "Silenciado" : `${S.phoneSound ? "Pitidos en el teléfono" : "Teléfono sin sonido"} · margen ${S.margin} km/h`,
+    summary: () => (S.alertMode === "speed" ? `Color por velocidad · naranja a ${S.yellowMargin} km/h` : `Color por distancia · rojo a ${S.margin} km/h`) + (S.mute ? " · silenciado" : ""),
     items: [
       { type: "toggle", key: "mute", label: "Silenciar todo", hint: "Apaga los pitidos del teléfono y de la luz. También con la campana de arriba." },
       { type: "toggle", key: "phoneSound", label: "Pitidos en el teléfono" },
       { type: "toggle", key: "phoneSoundWithLight", label: "Pitar también con la luz conectada", hint: "Apagado: si la luz está conectada, suena solo la luz." },
       { type: "toggle", key: "redContinuous", label: "Pitido continuo en rojo", hint: "Mientras vayas por encima del límite sigue pitando. En la luz necesita el firmware 0.3." },
       { type: "toggle", key: "vibrate", label: "Vibrar" },
-      { type: "choice", key: "margin", label: "Margen para el rojo", options: [[0, "0"], [3, "3 km/h"], [5, "5 km/h"], [10, "10 km/h"]], hint: "Rojo cuando llegás al límite menos este margen. Es preventivo, no una tolerancia legal." },
+      { type: "choice", key: "alertMode", label: "Color de la luz", options: [["speed", "Según mi velocidad"], ["distance", "Según la distancia"]], hint: "Velocidad: con un radar adelante, verde si vas bien, naranja cerca del límite, rojo si te pasaste. Distancia: verde al acercarte, naranja cerca del radar, rojo cerca del límite." },
+      { type: "choice", key: "yellowMargin", label: "Naranja desde (modo velocidad)", options: [[5, "5 km/h abajo"], [10, "10 km/h abajo"], [15, "15 km/h abajo"]], hint: "Ej. con 10 y un límite de 60: verde hasta 49, naranja de 50 a 60, rojo desde 61." },
+      { type: "choice", key: "margin", label: "Rojo desde (modo distancia)", options: [[0, "0"], [3, "3 km/h"], [5, "5 km/h"], [10, "10 km/h"]], hint: "Rojo cuando llegás al límite menos este margen. Es preventivo, no una tolerancia legal." },
       { type: "button", label: "Probar sonido", action: "testSound" },
     ] },
   { id: "distances", group: "Manejo", icon: "📏", title: "Distancias",
@@ -324,7 +327,7 @@ function fillPage(id) {
   }
   if (id === "about") {
     $("aboutPanel").innerHTML = `<div class="lstatus"><img src="assets/icons/icon-192.png" alt="" style="width:52px;height:52px;border-radius:14px"><span class="txt"><b>Radar Light ${VERSION}</b><small>Aviso de radares con luz de tablero</small></span></div>
-      <p class="hint" style="margin:0">Verde: radar a menos de ${formatDistance(S.greenRange)} · Naranja: a menos de ${S.orangeRange} m · Rojo: vas a ${S.margin} km/h o menos del límite, o por encima.</p>
+      <p class="hint" style="margin:0">${S.alertMode === "speed" ? `Con un radar a menos de ${formatDistance(S.greenRange)}: verde si vas bien · naranja desde ${S.yellowMargin} km/h abajo del límite · rojo si te pasás del límite.` : `Verde: radar a menos de ${formatDistance(S.greenRange)} · Naranja: a menos de ${S.orangeRange} m · Rojo: vas a ${S.margin} km/h o menos del límite, o por encima.`}</p>
       <p class="hint" style="margin:0">Los avisos son preventivos. El GPS, el sentido y los datos pueden tener errores. Respetá siempre la señalización y no manipules el teléfono mientras manejás.</p>
       <p class="hint" style="margin:0">Datos: Ministerio de Transporte y Obras Públicas (MTOP) · © colaboradores de OpenStreetMap (ODbL). Tus radares y ajustes quedan solo en este teléfono.</p>`;
   }

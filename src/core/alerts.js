@@ -5,7 +5,9 @@ import { distance, bearing, angleDiff, rad } from "./geo.js";
 export const DEFAULTS = {
   greenRange: 500,   // m: empieza a avisar (verde)
   orangeRange: 150,  // m: radar cerca (naranja)
-  margin: 5,         // km/h: rojo si velocidad >= límite - margen
+  margin: 5,         // km/h: rojo si velocidad >= límite - margen (modo "distance")
+  mode: "distance",  // "distance": verde/naranja por distancia · "speed": verde/naranja/rojo según tu velocidad
+  yellowMargin: 10,  // km/h (modo "speed"): naranja desde el límite menos esto; rojo si te pasás del límite
 };
 
 // Filtro de sentido
@@ -54,7 +56,19 @@ export function evaluate(pos, radars, opts = {}) {
     .filter(({ r, d }) => d <= o.greenRange && applies(pos, r, d, wrong[r.id]))
     .sort((a, b) => a.d - b.d);
   if (!list.length) return { state: STATE.NONE, radar: null, dist: null, over: false, speedKmh: pos.speedKmh };
-  const isOver = ({ r }) => r.limit != null && pos.speedKmh != null && pos.speedKmh >= r.limit - o.margin;
+  const known = ({ r }) => r.limit != null && pos.speedKmh != null;
+  if (o.mode === "speed") {
+    // Color según tu velocidad frente al límite del radar más cercano (o del que te estás pasando).
+    // Si no se sabe el límite o la velocidad, se usa la distancia como antes.
+    // o.prev (estado anterior) agrega 2 km/h de "colchón" al bajar de color, para que no titile ni pite de más.
+    const v = Math.round(pos.speedKmh ?? 0), hold = (st) => (o.prev === st || (st === STATE.ORANGE && o.prev === STATE.RED) ? 2 : 0);
+    const over = (x) => known(x) && v > x.r.limit - hold(STATE.RED);
+    const near = (x) => known(x) && v >= x.r.limit - o.yellowMargin - hold(STATE.ORANGE);
+    const hit = list.find(over) || list.find(near) || list[0];
+    const state = over(hit) ? STATE.RED : near(hit) ? STATE.ORANGE : known(hit) ? STATE.GREEN : hit.d <= o.orangeRange ? STATE.ORANGE : STATE.GREEN;
+    return { state, radar: hit.r, dist: hit.d, over: over(hit), speedKmh: pos.speedKmh };
+  }
+  const isOver = (x) => known(x) && pos.speedKmh >= x.r.limit - o.margin;
   const hit = list.find(isOver) || list[0], over = isOver(hit);
   const state = over ? STATE.RED : hit.d <= o.orangeRange ? STATE.ORANGE : STATE.GREEN;
   return { state, radar: hit.r, dist: hit.d, over, speedKmh: pos.speedKmh };

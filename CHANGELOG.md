@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.3.0 (2026-12-15)
+- Nuevo modo de color (por defecto): con un radar adelante, verde si vas bien, naranja cerca del límite
+  (10 km/h abajo, configurable a 5 o 15) y rojo si te pasaste del límite. Si no se sabe el límite, usa la distancia.
+- El modo anterior (por distancia) sigue en Ajustes → Alertas y sonido → Color de la luz.
+
 ## 1.2.0 (2026-12-15)
 - 4 estilos de ojos nuevos: curiosos, dormilón, felices y robot (Ajustes → Pantalla → Animación de espera).
 - La luz con pantalla (firmware 0.5) usa el mismo estilo de ojos y el mismo intervalo que elegís en la app.

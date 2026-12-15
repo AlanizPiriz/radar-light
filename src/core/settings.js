@@ -10,7 +10,9 @@ export const DEFAULT_SETTINGS = {
   phoneSoundWithLight: false, // si la luz está conectada, suena solo la luz
   redContinuous: true,    // pitido continuo mientras está en rojo
   vibrate: true,
-  margin: 5,
+  alertMode: "speed",     // "speed": color según tu velocidad · "distance": según la distancia (como hasta la 1.2)
+  yellowMargin: 10,       // km/h abajo del límite para el naranja (modo velocidad)
+  margin: 5,              // km/h para el rojo (modo distancia)
   // Distancias
   greenRange: 500,
   orangeRange: 150,
