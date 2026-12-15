@@ -14,7 +14,7 @@ import { createAlertSound, unlockAudio, SOUNDS, vibrate } from "./sound.js";
 import { createMenu } from "./menu.js";
 import { createScreen } from "../screen/screen.js";
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.1.1";
 const $ = (id) => document.getElementById(id);
 const DATA_URLS = ["data/radars-uy.json", "radars-uy.json", "data/radars-ejemplo.json"];
 const SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];

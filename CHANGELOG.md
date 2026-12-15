@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.1.1 (2026-12-15)
+- La pantalla del celular ya no se apaga mientras el GPS está andando: se vuelve a pedir el bloqueo de pantalla
+  cuando el sistema lo suelta, y donde no existe (Bluefy, iPhone viejo) se usa un video negro mudo en bucle.
+
 ## 1.1.0 (2026-12-15)
 - La app le manda a la luz la distancia al radar, el límite, tu velocidad y si es móvil (paquete de 8 bytes).
   El firmware viejo lee solo los primeros 3 bytes, así que sigue andando igual.
