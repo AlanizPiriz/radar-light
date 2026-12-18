@@ -1,5 +1,18 @@
 # Cambios
 
+## 1.4.1 (2026-12-18)
+- Estilo de ojos nuevo: Fumanchero (ojos caídos y medio rojos, con el faso y el humo). Son 12. En la luz, con firmware 0.6.1.
+
+## 1.4.0 (2026-12-18) · ahora se llama Ramón
+- Nuevo nombre e ícono: **Ramón** (cara con boina, ojos y bigote amarillo).
+- Diseño nuevo, oscuro con amarillo de marca: tu velocidad grande dentro de un radar que gira,
+  tarjeta del radar ("Radar fijo · A 650 m" + cartel del límite), botón de silencio y botón MARCAR amarillo.
+- Los avisos usan los mismos colores que la luz: verde #30D158, naranja #FF9F0A, rojo #FF3B30.
+  Los ojos de Ramón en la barra de arriba también cambian de color con la alerta.
+- 5 estilos de ojos nuevos: Ramón (de fábrica), guiño, sorpresa, corazones y pícaros (11 en total).
+  Con el firmware 0.6 la pantallita también los tiene.
+- La luz con firmware 0.6 se llama "Ramon" en Bluetooth (la app la encuentra igual).
+
 ## 1.3.0 (2026-12-15)
 - Nuevo modo de color (por defecto): con un radar adelante, verde si vas bien, naranja cerca del límite
   (10 km/h abajo, configurable a 5 o 15) y rojo si te pasaste del límite. Si no se sabe el límite, usa la distancia.

@@ -68,7 +68,7 @@ export function createLight({ onStatus = () => {}, onButton = () => {}, autoRetr
       if (!lightSupported()) { set("unsupported"); return; }
       wanted = true;
       try {
-        if (!dev) { const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [LIGHT_UUID.service] }, { name: LIGHT_NAME }], optionalServices: [LIGHT_UUID.service] }); attach(d); }
+        if (!dev) { const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [LIGHT_UUID.service] }, { name: LIGHT_NAME }, { name: "Ramon" }], optionalServices: [LIGHT_UUID.service] }); attach(d); }
         set("connecting", "Conectando la luz…");
         await link();
       } catch (e) {

@@ -1,4 +1,4 @@
-// Radar Light · app web (PWA)
+// Ramón (antes Radar Light) · app web (PWA)
 // Este archivo solo conecta piezas: la lógica está en src/core (reutilizable en Android/iPhone),
 // el GPS, Bluetooth y sonido en src/web, y la pantalla completa en src/screen.
 import {
@@ -14,7 +14,7 @@ import { createAlertSound, unlockAudio, SOUNDS, vibrate } from "./sound.js";
 import { createMenu } from "./menu.js";
 import { createScreen } from "../screen/screen.js";
 
-export const VERSION = "1.3.0";
+export const VERSION = "1.4.1";
 const $ = (id) => document.getElementById(id);
 const DATA_URLS = ["data/radars-uy.json", "radars-uy.json", "data/radars-ejemplo.json"];
 const SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
@@ -63,7 +63,7 @@ function evaluate() {
   sound.update(state); lightSend();
   if (!r) {
     $("wrongWay").hidden = true; $("sign").hidden = true; $("limitRow").hidden = true; $("heroDist").hidden = true;
-    $("limit").textContent = "—"; $("distance").textContent = "—";
+    $("limit").textContent = "—"; $("distance").textContent = "Ramón está atento"; radarCard(null);
     setHero("", "EN ESPERA", `Sin radares adelante a menos de ${formatDistance(S.greenRange)}`, `Avisa a ${formatDistance(S.greenRange)} del radar`);
     screen.update({ state: "", speed: current.speedKmh });
     return;
@@ -73,7 +73,7 @@ function evaluate() {
   $("sign").hidden = false; $("signVal").textContent = r.limit ?? "?"; $("sign").classList.toggle("unknown", r.limit == null);
   $("limitRow").hidden = !(r.src || r.limit == null || r.limitSrc === "osm");
   $("limit").textContent = r.limit != null ? r.limit + " km/h" : "Sin dato";
-  $("distance").textContent = formatDistance(d); $("heroDist").hidden = false; $("heroDistVal").textContent = formatDistance(d);
+  $("distance").textContent = "A " + formatDistance(d); radarCard(r); $("heroDist").hidden = false; $("heroDistVal").textContent = formatDistance(d);
   const ok = r.note ? "Venís bien · " + r.note : "Venís bien";
   const bySpeed = S.alertMode === "speed" && r.limit != null && current.speedKmh != null;
   if (state === "red") setHero("red", bySpeed ? "TE PASASTE DEL LÍMITE" : "VELOCIDAD ALTA", "Reducí la velocidad de forma segura", "ROJO · alerta preventiva");
@@ -81,8 +81,13 @@ function evaluate() {
   else setHero("green", "RADAR ADELANTE", ok, bySpeed ? "VERDE · vas bien" : `VERDE · ${S.greenRange} m`);
   screen.update({ state, speed: current.speedKmh, limit: r.limit, dist: d, type: r.type || "fixed", noSense: r.heading == null });
 }
+function radarCard(r) {
+  $("rcard").classList.toggle("on", !!r);
+  $("rcKind").textContent = !r ? "Sin radares adelante" : (r.type === "mobile" ? "Radar móvil o control" : "Radar fijo") + (r.heading == null ? " · sentido ?" : "");
+  $("rcIcon").classList.toggle("mobile", r?.type === "mobile");
+}
 function setHero(c, t, d, m) {
-  $("hero").className = "hero" + (c ? " " + c : "");
+  $("hero").className = "hero" + (c ? " " + c : ""); document.body.dataset.state = c || "";
   $("status").textContent = t; $("description").textContent = d; $("mode").textContent = m;
 }
 function lookupLimit(r) {
@@ -145,7 +150,7 @@ function lightButton(v) {
 }
 function lightChip() {
   const st = light.status;
-  if (st === "unsupported") { toast(/iPhone|iPad/.test(navigator.userAgent) ? "En iPhone, abrí Radar Light con la app Bluefy para usar la luz." : "Este navegador no tiene Bluetooth. Usá Chrome.", "warn"); return; }
+  if (st === "unsupported") { toast(/iPhone|iPad/.test(navigator.userAgent) ? "En iPhone, abrí Ramón con la app Bluefy para usar la luz." : "Este navegador no tiene Bluetooth. Usá Chrome.", "warn"); return; }
   if (st === "on" || st === "lost") { menu.open("light"); return; }
   if (st === "off") light.connect();
 }
@@ -280,14 +285,14 @@ const PAGES = [
       { type: "button", buttons: [{ label: "Olvidar sentidos", action: "resetWrong" }, { label: "Olvidar límites", action: "resetLimits" }] },
       { type: "button", buttons: [{ label: "Eliminar mis radares", action: "clearRadars", style: "danger" }] },
     ] },
-  { id: "about", group: "Radar Light", icon: "ℹ️", title: "Acerca de", summary: () => `Versión ${VERSION}`,
+  { id: "about", group: "Ramón", icon: "ℹ️", title: "Acerca de", summary: () => `Versión ${VERSION}`,
     items: [{ type: "html", id: "aboutPanel" }] },
 ];
 function lightHelp() {
   return `<b>Qué hace sola y qué no</b><ul>
 <li>Si se corta la conexión con la app abierta, <b>se reconecta sola</b>.</li>
 <li>Al abrir la app, Chrome solo puede reconectarla sin tocar si tiene activada la función experimental <i>getDevices</i>. Si no, hace falta <b>un toque en “Conectar luz”</b> (regla de seguridad del navegador).</li>
-<li>En iPhone, Safari no tiene Bluetooth: hay que abrir Radar Light con <b>Bluefy</b>.</li>
+<li>En iPhone, Safari no tiene Bluetooth: hay que abrir Ramón con <b>Bluefy</b>.</li>
 <li>Con la pantalla bloqueada la web no puede seguir. La app nativa (próximo paso) se conecta sola y funciona en segundo plano.</li></ul>
 <span>Este navegador: Bluetooth <b class="${lightSupported() ? "ok" : "no"}">${lightSupported() ? "sí" : "no"}</b> · reconexión automática al abrir <b class="${canAutoReconnect() ? "ok" : "no"}">${canAutoReconnect() ? "sí" : "no"}</b></span>`;
 }
@@ -326,7 +331,7 @@ function fillPage(id) {
     $("manualAdd").innerHTML = `<div class="formgrid"><div class="field"><label for="mType">Tipo</label><select id="mType"><option value="fixed">Radar fijo</option><option value="mobile">Móvil / control (4 h)</option></select></div><div class="field"><label for="mLimit">Límite</label><select id="mLimit">${SPEEDS.map((v) => `<option ${v === 60 ? "selected" : ""}>${v}</option>`).join("")}</select></div></div><div class="field"><label for="mNote">Referencia (opcional)</label><input id="mNote" maxlength="60" placeholder="Ej. hacia el Centro, Ruta 1"></div><button class="secondary" data-a="manualAdd">Guardar radar aquí</button>`;
   }
   if (id === "about") {
-    $("aboutPanel").innerHTML = `<div class="lstatus"><img src="assets/icons/icon-192.png" alt="" style="width:52px;height:52px;border-radius:14px"><span class="txt"><b>Radar Light ${VERSION}</b><small>Aviso de radares con luz de tablero</small></span></div>
+    $("aboutPanel").innerHTML = `<div class="lstatus"><img src="assets/icons/icon-192.png" alt="" style="width:52px;height:52px;border-radius:14px"><span class="txt"><b>Ramón ${VERSION}</b><small>Alertas de radares · con luz de tablero.</small></span></div>
       <p class="hint" style="margin:0">${S.alertMode === "speed" ? `Con un radar a menos de ${formatDistance(S.greenRange)}: verde si vas bien · naranja desde ${S.yellowMargin} km/h abajo del límite · rojo si te pasás del límite.` : `Verde: radar a menos de ${formatDistance(S.greenRange)} · Naranja: a menos de ${S.orangeRange} m · Rojo: vas a ${S.margin} km/h o menos del límite, o por encima.`}</p>
       <p class="hint" style="margin:0">Los avisos son preventivos. El GPS, el sentido y los datos pueden tener errores. Respetá siempre la señalización y no manipules el teléfono mientras manejás.</p>
       <p class="hint" style="margin:0">Datos: Ministerio de Transporte y Obras Públicas (MTOP) · © colaboradores de OpenStreetMap (ODbL). Tus radares y ajustes quedan solo en este teléfono.</p>`;
@@ -397,4 +402,4 @@ boot();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 
 // Para probar en la computadora (consola): RadarLight.sim({lat, lon, heading, speedKmh})
-window.RadarLight = { version: VERSION, sim(p) { stopGps?.(); stopGps = null; $("message").textContent = ""; current = { accuracy: 5, ...p }; setGps("on", 5); evaluate(); }, settings: S, defaults: DEFAULT_SETTINGS };
+window.Ramon = window.RadarLight = { version: VERSION, sim(p) { stopGps?.(); stopGps = null; $("message").textContent = ""; current = { accuracy: 5, ...p }; setGps("on", 5); evaluate(); }, settings: S, defaults: DEFAULT_SETTINGS };

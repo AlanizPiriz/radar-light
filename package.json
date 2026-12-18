@@ -1,8 +1,8 @@
 {
   "name": "radar-light",
-  "version": "1.3.0",
+  "version": "1.4.1",
   "private": true,
-  "description": "Aviso de radares de velocidad con luz de tablero por Bluetooth (PWA).",
+  "description": "Ramón: alertas de radares de velocidad con luz de tablero por Bluetooth (PWA).",
   "type": "module",
   "scripts": {
     "dev": "npx --yes http-server . -p 8080 -c-1",

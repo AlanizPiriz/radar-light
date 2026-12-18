@@ -6,5 +6,11 @@ import curiosos from "./curiosos.js";
 import dormilon from "./dormilon.js";
 import felices from "./felices.js";
 import robot from "./robot.js";
+import ramon from "./ramon.js";
+import guino from "./guino.js";
+import sorpresa from "./sorpresa.js";
+import corazones from "./corazones.js";
+import picaros from "./picaros.js";
+import fumanchero from "./fumanchero.js";
 
-export const ANIMS = Object.fromEntries([ojos, ojo, curiosos, dormilon, felices, robot].map((a) => [a.key, a]));
+export const ANIMS = Object.fromEntries([ojos, ojo, curiosos, dormilon, felices, robot, ramon, guino, sorpresa, corazones, picaros, fumanchero].map((a) => [a.key, a]));

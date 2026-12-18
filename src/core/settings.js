@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS = {
   orangeRange: 150,
   // Pantalla
   screen: true,           // pantalla completa negra al girar el teléfono
-  anim: "ojos",
+  anim: "ramon",
   every: 20,
   nightDim: true,
   // Luz Bluetooth

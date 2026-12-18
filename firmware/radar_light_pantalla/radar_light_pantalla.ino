@@ -1,4 +1,4 @@
-// Radar Light - luz de tablero CON PANTALLA (ESP32-C3 SuperMini + TFT 1.8" ST7735 128x160)   v0.5
+// Ramón (antes Radar Light) - luz de tablero CON PANTALLA (ESP32-C3 SuperMini + TFT 1.8" ST7735 128x160)   v0.6
 //
 // Hace todo lo de la luz v0.3 (LED, botón, pitidos, Bluetooth con la app) y además muestra en la pantalla:
 //   sin conexión  -> pantalla negra con "Esperando la app" en azul (y el LED con destello azul)
@@ -7,6 +7,10 @@
 //   ROJO          -> todo lo anterior y el fondo parpadea en rojo, pitido continuo (si está activado en la app)
 // v0.5: 6 estilos de ojos (se eligen en la app: Ajustes > Pantalla > Animación de espera), el intervalo
 //       también viene de la app, "Ver animación" y "Simular radar" de la app se ven en la pantallita.
+// v0.6: la cara de Ramón (boina, ojos y bigote) al prender, mientras espera la app y como estilo de ojos
+//       (el de fábrica); 5 estilos nuevos: Ramón, guiño, sorpresa, corazones y pícaros (11 en total).
+// v0.6.1: estilo 11 "fumanchero" (ojos caídos y medio rojos, con humito).
+//       Para que se vean los estilos nuevos hace falta la app Ramón 1.4. En Bluetooth ahora se llama "Ramon".
 // Necesita la app Radar Light 1.2 o más nueva. Con la 1.1 anda con los ojos de siempre; con la 1.0 solo
 // se ven los colores (no manda distancia, límite ni velocidad).
 //
@@ -34,8 +38,9 @@
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
+#include "ramon_forma.h"   // la forma de Ramón (está en esta misma carpeta)
 
-#define VERSION "0.5"
+#define VERSION "0.6.1"
 
 // ---- Pines y ajustes ----
 const int PIN_LED = 5, PIN_BOTON = 4, PIN_BUZZER = 3, CANT_LEDS = 1;   // protoboard: 1 LED (placa PRO: poné 4)
@@ -51,12 +56,12 @@ unsigned long ojosCadaMs = 20000;           // cada cuánto aparecen los ojos cu
 #define ROTACION 1
 
 // ---- Bluetooth: mismos identificadores que usa la app ----
-#define NOMBRE_BLE      "RadarLight"
+#define NOMBRE_BLE      "Ramon"
 #define SERVICIO_UUID   "7a6b0001-5f2c-4d8e-9b1a-52adf0c0ffee"
 #define ESTADO_UUID     "7a6b0002-5f2c-4d8e-9b1a-52adf0c0ffee"  // app -> luz: [estado, brillo, flags, dist lo, dist hi, límite, velocidad, info]
 #define BOTON_UUID      "7a6b0003-5f2c-4d8e-9b1a-52adf0c0ffee"  // luz -> app: 1, 2 o 3 (notificación)
 
-const uint8_t CANT_ESTILOS = 6;
+const uint8_t CANT_ESTILOS = 12;
 enum Estado : uint8_t { APAGADO = 0, VERDE = 1, NARANJA = 2, ROJO = 3 };
 const uint16_t SIN_DIST = 0xFFFF;
 const uint8_t SIN_LIMITE = 0, SIN_VELOCIDAD = 255;
@@ -72,7 +77,8 @@ volatile bool conectado = false;
 volatile uint8_t estado = APAGADO, brillo = 160, flags = 0;   // flags bit0 = silencio, bit1 = pitido continuo en rojo
 volatile uint16_t distancia = SIN_DIST;
 volatile uint8_t limite = SIN_LIMITE, velocidad = SIN_VELOCIDAD, info = 0;
-volatile uint8_t estiloOjos = 0;            // 0 dos ojos, 1 ojo verde, 2 curiosos, 3 dormilón, 4 felices, 5 robot
+volatile uint8_t estiloOjos = 6;            // 0 dos ojos, 1 ojo verde, 2 curiosos, 3 dormilón, 4 felices, 5 robot,
+                                            // 6 Ramón (de fábrica), 7 guiño, 8 sorpresa, 9 corazones, 10 pícaros, 11 fumanchero
 volatile uint8_t pedidoOjos = 0;            // la app lo cambia para "mostrá los ojos ya"
 volatile bool verOjosYa = false;
 volatile bool hayNuevoEstado = false;
@@ -204,6 +210,7 @@ uint16_t colorEstado(uint8_t e) {
   if (e == ROJO) return rgb(255, 59, 48);
   return NEGRO;
 }
+void caraRamon(float cx, float cy, float k, uint16_t ojo, float gx, float gy, float o, float bigote, float a);   // más abajo
 
 // Escribe un texto centrado en x, con la línea de base en y.
 void textoCentrado(const char *s, int x, int y, const GFXfont *f, uint16_t c) {
@@ -285,12 +292,12 @@ void pantallaAlerta(uint8_t e, bool fase) {
   lienzo.setCursor(100, 117); lienzo.print("km/h");
 }
 
-void pantallaBuscando(unsigned long t) {
+void pantallaBuscando(unsigned long t) {   // Ramón dormitando (ojos cerrados) hasta que se conecta la app
   lienzo.fillScreen(NEGRO);
   uint8_t k = (t % 2000) < 1000 ? 255 : 110;     // late suave, como el LED
-  uint16_t azul = rgb(0, k / 4, k);
-  iconoBluetooth(80, 52, azul);
-  textoCentrado("Esperando la app", 80, 86, &FreeSans9pt7b, rgb(0, 50, 140));
+  caraRamon(80, 50, .1, rgb(255, 241, 220), 0, 0, 0, 0, .7);
+  iconoBluetooth(140, 18, rgb(0, k / 4, k));
+  textoCentrado("Esperando la app", 80, 112, &FreeSans9pt7b, rgb(0, 50, 140));
 }
 
 void pantallaAviso(uint8_t tipo) {
@@ -429,6 +436,135 @@ void ojosRobot(float t, float cx, float cy, float a, float gx, float gy, float o
   }
 }
 
+// ---------- Ramón: la cara del logo dibujada con polígonos (así se puede animar) ----------
+const uint16_t GRIS_BOINA = 0x73AF, GRIS_BRILLO = 0x8C51, GRIS_VISERA = 0x4A4A, AMARILLO = 0xFDC0;  // #76767E #89898F #4A4A52 #FFB800
+// Rellena un polígono (puntos en unidades de logo) con origen en (ox, oy) y escala kx, ky.
+void rellenarPoligono(const int16_t *p, uint8_t n, float ox, float oy, float kx, float ky, uint16_t c) {
+  float ymin = 1e9, ymax = -1e9;
+  for (uint8_t i = 0; i < n; i++) { float y = oy + p[2 * i + 1] * ky; if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+  float xs[24];
+  for (int y = max(0, (int)floor(ymin)); y <= min(127, (int)ceil(ymax)); y++) {
+    float yc = y + .5; uint8_t m = 0;
+    for (uint8_t i = 0, j = n - 1; i < n; j = i++) {
+      float yi = oy + p[2 * i + 1] * ky, yj = oy + p[2 * j + 1] * ky;
+      if ((yi <= yc) != (yj <= yc) && m < 24) {
+        float xi = ox + p[2 * i] * kx, xj = ox + p[2 * j] * kx;
+        xs[m++] = xi + (yc - yi) * (xj - xi) / (yj - yi);
+      }
+    }
+    for (uint8_t a = 1; a < m; a++) { float v = xs[a]; int b = a - 1; while (b >= 0 && xs[b] > v) { xs[b + 1] = xs[b]; b--; } xs[b + 1] = v; }
+    for (uint8_t a = 0; a + 1 < m; a += 2) { int x0 = round(xs[a]), x1 = round(xs[a + 1]); if (x1 > x0) lienzo.drawFastHLine(x0, y, x1 - x0, c); }
+  }
+}
+uint16_t oscurecer(uint16_t c, float a) {   // multiplica un color RGB565 por a (0..1), para aparecer y apagarse suave
+  return rgb(((c >> 11) & 31) * 8.225 * a, ((c >> 5) & 63) * 4.05 * a, (c & 31) * 8.225 * a);
+}
+// Dibuja la cara centrada en (cx, cy). k = píxeles por unidad de logo. ojo = color de los ojos.
+// gx, gy = mirada (-1..1), o = párpado (0..1), bigote = 0..1 (se mueve), a = brillo (0..1)
+void caraRamon(float cx, float cy, float k, uint16_t ojo, float gx, float gy, float o, float bigote, float a) {
+  float gorraY = cy - fabs(gx) * 1.5;
+  rellenarPoligono(RAMON_GORRA, RAMON_GORRA_N, cx, gorraY, k, k, oscurecer(GRIS_BOINA, a));
+  rellenarPoligono(RAMON_BRILLO, RAMON_BRILLO_N, cx, gorraY, k, k, oscurecer(GRIS_BRILLO, a));
+  rellenarPoligono(RAMON_VISERA, RAMON_VISERA_N, cx, gorraY, k, k, oscurecer(GRIS_VISERA, a));
+  for (int i = 0; i < 2; i++) {
+    int lado = i ? 1 : -1;
+    float cerca = ((gx > 0 ? 1 : gx < 0 ? -1 : 0) == lado) ? 1 + .12 * fabs(gx) : 1 - .08 * fabs(gx);
+    float ww = RAMON_OJOS[i][2] * k * cerca, hh = max(RAMON_OJOS[i][3] * k * o * cerca, ww * .18f);
+    float ex = cx + RAMON_OJOS[i][0] * k + gx * 8, ey = cy + RAMON_OJOS[i][1] * k + gy * 6;
+    lienzo.fillRoundRect(ex - ww / 2 - 1, ey - hh / 2 - 1, ww + 2, hh + 2, min(ww, hh) / 2 + 1, oscurecer(ojo, a * .35));   // brillito
+    lienzo.fillRoundRect(ex - ww / 2, ey - hh / 2, ww, hh, min(ww, hh) / 2, oscurecer(ojo, a));
+  }
+  float ky = k * (1 - .1 * bigote), kx = k * (1 + .06 * bigote), ancla = cy + 300 * k;
+  rellenarPoligono(RAMON_BIGOTE, RAMON_BIGOTE_N, cx, ancla - 2 * bigote - 300 * ky, kx, ky, oscurecer(AMARILLO, a));
+}
+float bigoteEn(float t) { return (t > 3000 && t < 3700) ? fabs(sin((t - 3000) / 700 * PI * 2)) : 0; }   // "habla" un poquito
+
+void ojosRamon(float t, float cx, float cy, float a, float gx, float gy, float o) {        // 6: la cara de Ramón
+  caraRamon(cx, cy + 2, .17, rgb(255, 241, 220), gx, gy, o, bigoteEn(t), a);
+}
+
+void ojoPastilla(float x, float y, float ww, float hh, uint16_t c) {
+  if (hh < 2) hh = 2;
+  lienzo.fillRoundRect(x - ww / 2, y - hh / 2, ww, hh, min(ww, hh) / 2, c);
+}
+
+void ojosGuino(float t, float cx, float cy, float a, float gx, float gy, float o) {       // 7: guiño
+  uint16_t c = rgbA(255, 240, 215, a);
+  float guino = (t > 2900 && t < 3700) ? sin((t - 2900) / 800 * PI) : 0;
+  ojoPastilla(cx - 30 + gx * 10, cy, 22, max(42 * o, 4.0f), c);
+  float x = cx + 30 + gx * 10;
+  if (guino > .5) {   // ojo guiñado: un arquito
+    for (float ang = PI * 1.15; ang <= PI * 1.85; ang += .06) lienzo.fillCircle(x + cos(ang) * 12, cy + 6 + sin(ang) * 12, 2, c);
+  } else ojoPastilla(x, cy, 22, max(42 * o * (1 - guino), 4.0f), c);
+}
+
+void ojosSorpresa(float t, float cx, float cy, float a, float gx, float gy, float o) {    // 8: ¡epa! se agrandan
+  float susto = (t > 2000 && t < 3600) ? suave((t - 2000) / 150) * (1 - suave((t - 3300) / 300)) : 0;
+  int R = 20 + susto * 6, pr = 9 - susto * 4;
+  uint16_t blanco = rgbA(255, 255, 255, a), pupila = rgb(20, 24, 40);
+  for (int s = -1; s <= 1; s += 2) {
+    int ex = cx + s * 36, ey = cy + 4;
+    lienzo.fillCircle(ex, ey, R, blanco);
+    lienzo.fillCircle(ex + gx * (R - pr - 3) * (1 - susto), ey + gy * (R - pr - 3) * (1 - susto), pr, pupila);
+    int tapa = R * (1 - o) + .5;          // se abren desde el medio
+    if (tapa > 0) { lienzo.fillRect(ex - R - 1, ey - R - 1, 2 * R + 3, tapa + 1, NEGRO); lienzo.fillRect(ex - R - 1, ey + R - tapa, 2 * R + 3, tapa + 2, NEGRO); }
+  }
+  if (susto > .2) textoCentrado("!", cx, cy - 18, &FreeSansBold18pt7b, oscurecer(AMARILLO, a));
+}
+
+void corazon(float x, float y, float r, uint16_t c) {
+  if (r < 1) return;
+  lienzo.fillCircle(x - r / 2, y - r / 4, r / 2 + .5, c);
+  lienzo.fillCircle(x + r / 2, y - r / 4, r / 2 + .5, c);
+  lienzo.fillTriangle(x - r - .5, y - r / 8, x + r + .5, y - r / 8, x, y + r, c);
+}
+void ojosCorazones(float t, float cx, float cy, float a, float gx, float gy, float o) {   // 9: corazones que laten
+  float late = 1 + .12 * max(0.0, sin(t / 140.0)) * (fmod(t, 900) < 400 ? 1 : 0);
+  for (int s = -1; s <= 1; s += 2) corazon(cx + s * 34 + gx * 6, cy + 2, 18 * o * late, rgbA(255, 105, 160, a));
+}
+
+void ojosPicaros(float t, float cx, float cy, float a, float gx, float gy, float o) {     // 10: de reojo
+  uint16_t c = rgbA(255, 240, 215, a);
+  for (int s = -1; s <= 1; s += 2) {
+    float ex = cx + s * 30 + gx * 12, ey = cy + 4, ww = 26, hh = max(36 * o, 4.0f);
+    ojoPastilla(ex, ey, ww, hh, c);
+    float arriba = ey - hh / 2 - 2, izq = (s < 0 ? 2 : 16) * o, der = (s < 0 ? 16 : 2) * o;   // párpado en diagonal
+    lienzo.fillTriangle(ex - ww, arriba, ex + ww, arriba, ex + ww, ey - hh / 2 + der, NEGRO);
+    lienzo.fillTriangle(ex - ww, arriba, ex + ww, ey - hh / 2 + der, ex - ww, ey - hh / 2 + izq, NEGRO);
+  }
+}
+
+void ojosFumanchero(float t, float cx, float cy, float a, float gx, float gy, float o) {  // 11: relajado, con el faso
+  const int R = 20;
+  float abre = o * (.42 + .05 * sin(t / 700.0));
+  const float VENAS[4][2] = { {.2, .9}, {2.9, 2.3}, {.7, 1.3}, {2.4, 1.9} };
+  for (int s = -1; s <= 1; s += 2) {
+    int ex = cx + s * 34, ey = cy + 4;
+    lienzo.fillCircle(ex, ey + 3, R + 3, rgbA(75, 40, 85, a));                  // ojeras
+    lienzo.fillCircle(ex, ey, R, rgbA(255, 222, 222, a));
+    for (int v = 0; v < 4; v++)                                                  // venitas
+      for (int g = 0; g < 2; g++) lienzo.drawLine(ex + g + cos(VENAS[v][0]) * R, ey + sin(VENAS[v][0]) * R, ex + g + cos(VENAS[v][1]) * R * .5, ey + sin(VENAS[v][1]) * R * .5, rgbA(230, 60, 70, a));
+    lienzo.fillCircle(ex + gx * 6, ey + 7 + gy * 2, 9, rgbA(40, 30, 25, a));
+    lienzo.fillCircle(ex + gx * 6 - 3, ey + 4 + gy * 2, 2, rgbA(255, 255, 255, a * .8));
+    int tapa = 2 * R * (1 - abre);                                               // párpado pesado
+    lienzo.fillRect(ex - R - 4, ey - R - 4, 2 * R + 9, tapa + 4, NEGRO);
+    lienzo.fillRect(ex - R + 2, ey - R + tapa - 1, 2 * R - 4, 3, rgbA(200, 150, 140, a));
+  }
+  // el faso: de la boca (abajo al medio) hacia la derecha, con la brasa que se prende en cada pitada
+  float bx = cx + 16, by = cy + 49, px = cx + 58, py = cy + 39;
+  uint16_t papel = rgbA(245, 240, 225, a);
+  lienzo.fillTriangle(bx, by - 2, px, py - 3.5, px, py + 3.5, papel);
+  lienzo.fillTriangle(bx, by - 2, bx, by + 2, px, py + 3.5, papel);
+  lienzo.fillTriangle(bx, by, bx - 5, by - 3, bx - 4, by + 3, papel);               // la puntita retorcida
+  float pitada = fmod(t, 2600) < 700 ? sin(fmod(t, 2600) / 700 * PI) : 0;
+  lienzo.fillCircle(px + 1, py, 4, rgbA(255, 90 + 110 * pitada, 20, a));             // brasa
+  lienzo.fillCircle(px + 1, py, 2, rgbA(255, 200 + 55 * pitada, 120 * pitada, a));
+  for (int i = 0; i < 3; i++) {                                                  // humo que sale de la punta
+    float k = fmod(t / 2600.0 + i / 3.0, 1.0), h = k < .15 ? k / .15 : 1 - (k - .15) / .85;
+    lienzo.fillCircle(px + 2 + k * 10 + sin(k * 6 + i) * 4, py - 6 - k * 60, 3 + k * 9, rgbA(200, 200, 210, a * .7 * h));
+  }
+}
+
 void pantallaOjos(unsigned long t, uint8_t semilla) {
   lienzo.fillScreen(NEGRO);
   float a = t < 300 ? t / 300.0 : t > 5400 ? max(0.0, 1 - (t - 5400) / 400.0) : 1;   // aparece y se apaga suave
@@ -441,17 +577,33 @@ void pantallaOjos(unsigned long t, uint8_t semilla) {
     case 3: ojosDormilon(t, cx, cy, a, gx, gy, o); break;
     case 4: ojosFelices(t, cx, cy, a, gx, gy, o); break;
     case 5: ojosRobot(t, cx, cy, a, gx, gy, o); break;
+    case 6: ojosRamon(t, cx, cy, a, gx, gy, o); break;
+    case 7: ojosGuino(t, cx, cy, a, gx, gy, o); break;
+    case 8: ojosSorpresa(t, cx, cy, a, gx, gy, o); break;
+    case 9: ojosCorazones(t, cx, cy, a, gx, gy, o); break;
+    case 10: ojosPicaros(t, cx, cy, a, gx, gy, o); break;
+    case 11: ojosFumanchero(t, cx, cy, a, gx, gy, o); break;
     default: ojosPastilla(t, cx, cy, a, gx, gy, o);
   }
 }
 
+// "Ramón" con tilde (las letras de la librería no traen la ó, así que la tilde se dibuja aparte)
+void nombreRamon(int x, int y, uint16_t c) {
+  const GFXfont *f = &FreeSansBold12pt7b;
+  int total = anchoTexto("Ramon", f), x0 = x - total / 2, xo = x0 + anchoTexto("Ram", f), wo = anchoTexto("o", f);
+  textoCentrado("Ramon", x, y, f, c);
+  int tx = xo + wo / 2 + 1, ty = y - 17;            // la tilde: rayita inclinada arriba de la o
+  for (int i = 0; i < 3; i++) lienzo.drawLine(tx - 2 + i, ty + 1, tx + 2 + i, ty - 4, c);
+}
+
 void pantallaInicio() {
   lienzo.fillScreen(NEGRO);
-  lienzo.fillRect(0, 0, 54, 8, colorEstado(VERDE));
-  lienzo.fillRect(54, 0, 52, 8, colorEstado(NARANJA));
-  lienzo.fillRect(106, 0, 54, 8, colorEstado(ROJO));
-  textoCentrado("Radar Light", 80, 66, &FreeSansBold12pt7b, BLANCO);
-  textoCentrado("pantalla v" VERSION, 80, 92, &FreeSans9pt7b, rgb(140, 140, 145));
+  caraRamon(80, 44, .1, rgb(255, 241, 220), 0, 0, 1, 0, 1);
+  nombreRamon(80, 100, BLANCO);
+  lienzo.fillRect(50, 110, 20, 3, colorEstado(VERDE));
+  lienzo.fillRect(70, 110, 20, 3, colorEstado(NARANJA));
+  lienzo.fillRect(90, 110, 20, 3, colorEstado(ROJO));
+  textoCentrado("v" VERSION, 80, 118, NULL, rgb(110, 110, 115));
 }
 
 void enviarPantalla() { tft.drawRGBBitmap(0, 0, lienzo.getBuffer(), 160, 128); }
@@ -556,7 +708,7 @@ void setup() {
   sonidoInicio();
   delay(600);
   iniciarBLE();
-  Serial.println("Radar Light con pantalla v" VERSION ": esperando la app");
+  Serial.println("Ramon con pantalla v" VERSION ": esperando la app");
 }
 
 void loop() {

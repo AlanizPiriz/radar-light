@@ -1,17 +1,17 @@
 {
-  "name": "Radar Light",
-  "short_name": "Radar Light",
-  "description": "Aviso de radares de velocidad con luz de tablero.",
+  "name": "Ramón · Alertas de radares",
+  "short_name": "Ramón",
+  "description": "Ramón te avisa de los radares de velocidad, con luz de tablero.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0a0d0c",
-  "theme_color": "#0a0d0c",
+  "background_color": "#0c0c0e",
+  "theme_color": "#0c0c0e",
   "icons": [
-    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

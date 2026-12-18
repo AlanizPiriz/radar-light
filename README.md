@@ -1,6 +1,6 @@
-# Radar Light
+# Ramón (antes Radar Light)
 
-Aviso de radares de velocidad con luz de tablero. Versión **1.0.0** (app web / PWA).
+Alertas de radares de velocidad con luz de tablero. Versión **1.4.1** (app web / PWA).
 
 - **Verde**: radar adelante a menos de 500 m · **Naranja**: a menos de 150 m · **Rojo**: vas al límite menos 5 km/h o más rápido (pitido continuo).
 - Filtro de sentido: solo avisa los radares de tu mano y tu calle.
@@ -96,7 +96,7 @@ y el botón de la campana silencia también la luz. Con la protoboard de 1 LED, 
 Cargarlo: Arduino IDE → placa *ESP32C3 Dev Module* → librería *Adafruit NeoPixel* → Subir.
 
 **Luz con pantalla:** `firmware/radar_light_pantalla/` **v0.5** (TFT 1.8" ST7735 128x160). Cables y librerías en su `LEEME.txt`.
-Muestra distancia, límite, velocidad, color del estado y los ojos cuando no hay radar. 6 estilos de ojos (los elegís en la app). Necesita la app 1.2+.
+Muestra distancia, límite, velocidad, color del estado y la cara de Ramón / los ojos cuando no hay radar. 12 estilos de ojos (los elegís en la app; firmware 0.6 + app 1.4). Necesita `ramon_forma.h` en la misma carpeta.
 
 Protocolo (app → luz, 8 bytes): `[estado 0-3, brillo 0-255, flags, distancia lo, distancia hi, límite, velocidad, info]`.
 flags bit0 = silencio, bit1 = pitido continuo en rojo. Distancia en metros (65535 = sin radar), límite 0 = sin dato,

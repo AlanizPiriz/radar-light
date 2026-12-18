@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin internet.
 // Al cambiar cualquier archivo, subí el número de CACHE para que los teléfonos bajen la versión nueva.
-const CACHE = "radar-light-1.3.0";
+const CACHE = "ramon-1.4.1";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./src/web/styles.css", "./src/web/app.js", "./src/web/menu.js", "./src/web/storage.js",
@@ -9,7 +9,8 @@ const FILES = [
   "./src/core/radars.js", "./src/core/osm-limit.js", "./src/core/light-protocol.js", "./src/core/settings.js",
   "./src/screen/screen.js", "./src/screen/anims/index.js", "./src/screen/anims/ojos.js", "./src/screen/anims/ojo.js",
   "./src/screen/anims/comun.js", "./src/screen/anims/curiosos.js", "./src/screen/anims/dormilon.js", "./src/screen/anims/felices.js", "./src/screen/anims/robot.js",
-  "./assets/icons/icon-192.png", "./assets/icons/icon-512.png", "./data/radars-ejemplo.json",
+  "./src/screen/anims/ramon-forma.js", "./src/screen/anims/ramon.js", "./src/screen/anims/guino.js", "./src/screen/anims/sorpresa.js", "./src/screen/anims/corazones.js", "./src/screen/anims/picaros.js", "./src/screen/anims/fumanchero.js",
+  "./assets/icons/icon-192.png", "./assets/icons/icon-512.png", "./assets/icons/icon-maskable-512.png", "./assets/icons/apple-touch-icon.png", "./data/radars-ejemplo.json",
 ];
 const isData = (url) => url.pathname.endsWith(".json") && !url.pathname.endsWith("manifest.webmanifest");
 

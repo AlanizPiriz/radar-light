@@ -3,24 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0d0c">
-<meta name="description" content="Aviso de radares de velocidad con luz de tablero.">
+<meta name="theme-color" content="#0c0c0e">
+<meta name="description" content="Ramón · alertas de radares con luz de tablero.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Radar Light">
+<meta name="apple-mobile-web-app-title" content="Ramón">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/icon-192.png">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="src/web/styles.css">
-<title>Radar Light</title>
+<title>Ramón · Alertas de radares</title>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="assets/icons/icon-192.png" alt="">RADAR LIGHT</div>
+  <div class="brand"><svg class="face" aria-hidden="true" viewBox="150 110 740 760"><defs><filter id="eyeGlow" x="-80%" y="-50%" width="260%" height="200%"><feGaussianBlur stdDeviation="16" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g transform="translate(512 512) scale(.9) translate(-512 -520)"><g transform="rotate(7 560 250)"><ellipse cx="700" cy="378" rx="210" ry="16" fill="#000" opacity=".25"/><path d="M214,336 C210,300 212,250 222,214 C234,176 280,156 366,144 C520,112 700,148 812,222 C868,258 904,298 912,336 C760,310 520,310 204,336 Z" fill="#76767E"/><path d="M262,252 C276,204 330,176 470,160 C580,148 690,170 770,214 C660,190 470,196 282,262 Z" fill="#FFFFFF" opacity=".14"/><path d="M212,332 C300,324 390,318 474,314" fill="none" stroke="#4A4A52" stroke-width="22" stroke-dasharray="10 9"/><path d="M496,326 C670,302 836,310 918,332 C936,338 934,366 910,370 C800,358 650,360 518,370 C482,372 470,330 496,326 Z" fill="#4A4A52"/></g><g transform="translate(0 90)"><rect x="372" y="290" width="100" height="200" rx="50" class="eye"/><rect x="604" y="318" width="84" height="150" rx="42" class="eye"/><g transform="translate(512 630) scale(1.22) translate(-512 -630)"><path d="M512,590 C538,568 584,558 624,560 C656,562 678,574 696,592 L762,666 C768,676 762,684 750,686 C708,694 652,692 610,678 C572,666 540,668 512,692 Z" fill="#FFB800"/><path d="M512,590 C538,568 584,558 624,560 C656,562 678,574 696,592 L762,666 C768,676 762,684 750,686 C708,694 652,692 610,678 C572,666 540,668 512,692 Z" fill="#FFB800" transform="translate(1024 0) scale(-1 1)"/></g></g></g></svg><span>Ramón</span></div>
   <div class="tools">
-    <button id="muteBtn" class="icon-btn" aria-label="Silenciar pitidos"></button>
-    <button id="menuBtn" class="icon-btn" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="menuBtn" class="icon-btn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </header>
 <div class="strip">
@@ -28,9 +27,24 @@
   <button id="lightChip" class="chip" data-s="off" aria-label="Luz Bluetooth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg><span>Conectar luz</span></button>
 </div>
 <main>
-<section id="hero" class="hero"><div class="lamp"></div><div id="status" class="status">EN ESPERA</div><div id="description" class="sub">Buscando señal de GPS…</div><div id="heroDist" class="hdist" hidden><span id="heroDistVal">—</span><small>AL RADAR</small></div><div class="readout"><div class="speed"><span id="speed">—</span> <small>km/h</small></div><div id="sign" class="sign" hidden aria-label="Límite del radar"><span id="signVal">—</span></div></div><span id="mode" class="pill">Avisa a 500 m del radar</span></section>
-<section class="grid"><div class="stat"><div class="label">LÍMITE DEL RADAR</div><div id="limit" class="value">—</div></div><div class="stat"><div class="label">DISTANCIA</div><div id="distance" class="value">—</div></div></section>
-<div class="markwrap"><button id="mark" aria-label="Marcar radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg><span>MARCAR</span><small>1 fijo · 2 móvil</small></button><button id="wrongWay" hidden>✋ No es mi sentido</button><div class="markhelp">1 toque = 📷 radar fijo · 2 toques rápidos = 🚓 radar móvil o control (vence en 4 h)<br>Se guarda donde estabas al tocar.</div></div><div id="limitRow" class="ctl" style="margin-bottom:10px" hidden><select id="quickLimit" aria-label="Límite" style="flex:1;width:auto;padding:12px"><option>30</option><option>45</option><option selected>60</option><option>75</option><option>90</option><option>105</option><option>110</option><option>120</option></select><button id="setLimit" class="secondary" style="flex:2">Fijar límite de este radar</button></div>
+<section id="hero" class="hero">
+  <div class="scope"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="sweep"></i><i class="blip"></i>
+    <div class="readout"><div class="speed"><span id="speed">—</span><small>km/h</small></div></div>
+  </div>
+  <div class="htext"><div id="status" class="status">EN ESPERA</div><div id="description" class="sub">Buscando señal de GPS…</div><div id="heroDist" class="hdist" hidden><span id="heroDistVal">—</span><small>AL RADAR</small></div><span id="mode" class="pill">Avisa a 500 m del radar</span></div>
+</section>
+<section id="rcard" class="rcard">
+  <div id="rcIcon" class="rc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="12" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M12 16v4M8 20h8"/></svg><span class="pol">🚓</span></div>
+  <div class="rc-txt"><b id="rcKind">Sin radares adelante</b><small><span id="distance">—</span><span class="rc-lim"> · Límite <span id="limit">—</span></span></small></div>
+  <div id="sign" class="sign" hidden aria-label="Límite del radar"><span id="signVal">—</span></div>
+</section>
+<div class="actions">
+  <button id="muteBtn" class="round-btn" aria-label="Silenciar pitidos"></button>
+  <button id="mark" aria-label="Marcar radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>MARCAR</span></button>
+  <button id="wrongWay" class="round-btn wide" hidden>✋ No es mi sentido</button>
+</div>
+<div class="markhelp">Tocá MARCAR: 1 toque = 📷 radar fijo · 2 toques rápidos = 🚓 móvil o control (vence en 4 h). Se guarda donde estabas.</div>
+<div id="limitRow" class="ctl" style="margin:12px 0 10px" hidden><select id="quickLimit" aria-label="Límite" style="flex:1;width:auto;padding:12px"><option>30</option><option>45</option><option selected>60</option><option>75</option><option>90</option><option>105</option><option>110</option><option>120</option></select><button id="setLimit" class="secondary" style="flex:2">Fijar límite de este radar</button></div>
 <div id="message" role="status"></div>
 <p class="footer">Avisos preventivos. Respetá siempre la señalización y no manipules el teléfono mientras manejás. <a href="#" id="aboutLink">Acerca de</a></p>
 </main>
@@ -49,11 +63,11 @@
 <div id="welcome" class="welcome" hidden>
   <div class="card">
     <img src="assets/icons/icon-512.png" alt="">
-    <h1>Radar Light</h1>
-    <p>Te avisa antes de cada radar, sin mirar el mapa.</p>
+    <h1>Ramón</h1>
+    <p>Ramón te avisa antes de cada radar, sin mirar el mapa.</p>
     <div class="steps">
       <div><i>📍</i><span>Ubicación<small>Para saber qué radar tenés adelante. No sale de tu teléfono.</small></span></div>
-      <div><i>💡</i><span>Luz de tablero (opcional)<small>Verde a 500 m, naranja a 150 m, rojo si vas rápido.</small></span></div>
+      <div><i>💡</i><span>Luz de tablero (opcional)<small>Verde si vas bien, naranja cerca del límite, rojo si te pasaste.</small></span></div>
       <div><i>🔘</i><span>Botón MARCAR<small>1 toque radar fijo · 2 toques móvil o control.</small></span></div>
     </div>
     <button id="welcomeGo" class="primary">Empezar</button>
@@ -66,7 +80,7 @@
 <script>
 // Si la app no arrancó (faltan archivos de src/ en el servidor), avisarlo en pantalla en vez de quedar en blanco
 setTimeout(function () {
-  if (window.RadarLight) return;
+  if (window.RadarLight || window.Ramon) return;
   var d = document.createElement("div");
   d.style.cssText = "position:fixed;left:12px;right:12px;top:40%;z-index:99;background:#2a1215;border:1px solid #ff4d57;color:#fff;border-radius:16px;padding:16px;font:15px/1.4 system-ui;text-align:center";
   d.textContent = "No se pudo cargar la app: faltan archivos en el servidor (carpetas src/ y assets/). Revisá que se hayan subido todas las carpetas.";

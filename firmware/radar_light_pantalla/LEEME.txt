@@ -1,8 +1,11 @@
-RADAR LIGHT CON PANTALLA  (firmware v0.5)
-==========================================
+RAMÓN CON PANTALLA  (firmware v0.6.1)
+====================================
 
 Pantalla: TFT 1.8" ST7735, 128x160, SPI (la roja con 8 pines).
-Necesita la app Radar Light 1.2 o más nueva (ahí elegís el estilo de ojos: Ajustes > Pantalla).
+Necesita la app Ramón 1.4 (o Radar Light 1.2+, pero ahí no aparecen los estilos nuevos).
+Elegís el estilo de ojos en la app: Ajustes > Pantalla. De fábrica viene "Ramón".
+IMPORTANTE: el archivo ramon_forma.h tiene que quedar en la misma carpeta que el .ino
+(el Arduino IDE lo abre como una pestaña más).
 
 CABLES DE LA PANTALLA (con la placa DESENCHUFADA del USB)
   Pantalla      ->  ESP32-C3 SuperMini

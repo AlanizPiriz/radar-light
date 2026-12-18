@@ -14,7 +14,7 @@ export const BUTTON = { FIXED: 1, MOBILE: 2, WRONG_WAY: 3 };
 export const INFO = { MOBILE: 1, NO_SENSE: 2, GPS_OK: 4 };
 export const NO_DIST = 0xffff, NO_LIMIT = 0, NO_SPEED = 255;
 // Estilos de ojos de la luz con pantalla (byte 8). El orden tiene que coincidir con el firmware.
-export const ESTILOS_OJOS = ["ojos", "ojo", "curiosos", "dormilon", "felices", "robot"];
+export const ESTILOS_OJOS = ["ojos", "ojo", "curiosos", "dormilon", "felices", "robot", "ramon", "guino", "sorpresa", "corazones", "picaros", "fumanchero"];
 
 /**
  * Paquete para la luz.
