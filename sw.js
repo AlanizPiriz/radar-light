@@ -1,6 +1,6 @@
 // Service worker: guarda la app para que abra sin internet.
 // Al cambiar cualquier archivo, subí el número de CACHE para que los teléfonos bajen la versión nueva.
-const CACHE = "ramon-1.4.1";
+const CACHE = "ramon-1.5.0";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./src/web/styles.css", "./src/web/app.js", "./src/web/menu.js", "./src/web/storage.js",

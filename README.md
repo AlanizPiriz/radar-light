@@ -45,6 +45,9 @@ py tools/build_radars.py
 Guarda el resultado en `data/radars-uy.json`. `py tools/mapa_radares.py` arma un mapa para revisarla.
 El zip **no** trae `radars-uy.json`, así no pisa el tuyo.
 
+**Argentina:** `py tools/build_radars_ar.py` baja los radares fijos autorizados de la ANSV (rutas nacionales)
++ OpenStreetMap y guarda `data/radars-ar.json`. La app carga Uruguay y Argentina juntos.
+
 ## Estructura
 
 ```
@@ -68,7 +71,7 @@ radar-light/
 │  │  └─ styles.css
 │  └─ screen/              pantalla completa horizontal + animaciones (ojos)
 ├─ assets/icons/           íconos de la app
-├─ data/                   bases de radares (radars-ejemplo.json; poné acá radars-uy.json)
+├─ data/                   bases de radares (radars-ejemplo.json; poné acá radars-uy.json y radars-ar.json)
 ├─ tools/                  scripts Python (build_radars.py, mapa, conteo)
 ├─ firmware/radar_light_ble/  código de la luz (Arduino, ESP32-C3)
 ├─ firmware/radar_light_pantalla/  código de la luz con pantalla TFT

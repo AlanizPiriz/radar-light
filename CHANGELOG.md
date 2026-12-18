@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.5.0 (2026-12-18) · Argentina
+- La app carga también **data/radars-ar.json** (Argentina) junto con la de Uruguay. Por ahora carga todo junto;
+  más adelante se podrá elegir el país.
+- Nueva herramienta `tools/build_radars_ar.py`: radares fijos autorizados de la ANSV (rutas nacionales) +
+  OpenStreetMap, con el mismo formato que la de Uruguay. Primera corrida: 1485 radares.
+- Ajustes → Radares y datos muestra cuántos son de MTOP, ANSV y OpenStreetMap. Créditos de la ANSV en "Acerca de".
+
 ## 1.4.1 (2026-12-18)
 - Estilo de ojos nuevo: Fumanchero (ojos caídos y medio rojos, con el faso y el humo). Son 12. En la luz, con firmware 0.6.1.
 

@@ -1,6 +1,6 @@
 {
   "name": "radar-light",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "description": "Ramón: alertas de radares de velocidad con luz de tablero por Bluetooth (PWA).",
   "type": "module",
@@ -8,6 +8,7 @@
     "dev": "npx --yes http-server . -p 8080 -c-1",
     "test": "node --test",
     "datos": "python tools/build_radars.py",
+    "datos-ar": "python tools/build_radars_ar.py",
     "mapa": "python tools/mapa_radares.py"
   },
   "engines": { "node": ">=18" }

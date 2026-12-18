@@ -3,7 +3,7 @@
 // el GPS, Bluetooth y sonido en src/web, y la pantalla completa en src/screen.
 import {
   createHeadingTracker, evaluate as evaluateAlerts, STATE_CODE,
-  combine, dropExpired, markRadar, parseBase, MOBILE_TTL, newId,
+  combine, dropExpired, markRadar, parseBase, mergeBases, MOBILE_TTL, newId,
   osmMaxspeed, formatDistance, encodeState, BUTTON,
   mergeSettings, BRIGHTNESS, DEFAULT_SETTINGS,
 } from "../core/index.js";
@@ -14,9 +14,13 @@ import { createAlertSound, unlockAudio, SOUNDS, vibrate } from "./sound.js";
 import { createMenu } from "./menu.js";
 import { createScreen } from "../screen/screen.js";
 
-export const VERSION = "1.4.1";
+export const VERSION = "1.5.0";
 const $ = (id) => document.getElementById(id);
-const DATA_URLS = ["data/radars-uy.json", "radars-uy.json", "data/radars-ejemplo.json"];
+// Una lista por país: de cada una se usa el primer archivo que exista. Por ahora se cargan todos los países juntos.
+const DATA_URLS = [
+  ["data/radars-uy.json", "radars-uy.json", "data/radars-ejemplo.json"], // Uruguay
+  ["data/radars-ar.json"], // Argentina
+];
 const SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
 const TAP_WINDOW = 600, UNDO_MS = 10000;
 
@@ -308,10 +312,10 @@ function fillPage(id) {
       <div class="btnrow">${stopGps ? `<button class="secondary" data-a="gpsOff">Pausar GPS</button>` : `<button class="primary" data-a="gpsOn">Activar GPS</button>`}</div>`;
   }
   if (id === "radars") {
-    const nM = base.filter((x) => x.src === "mtop").length;
+    const nS = (s) => base.filter((x) => x.src === s).length, nM = nS("mtop"), nA = nS("ansv");
     $("baseInfo").innerHTML = base.length
-      ? `<div class="txt"><b>${base.length} radares fijos en la base</b><small>MTOP ${nM} · OpenStreetMap ${base.length - nM}${baseInfo.version ? " · " + baseInfo.version : ""}${baseInfo.file?.includes("ejemplo") ? " · archivo de ejemplo" : ""}<br>Límites fijados por vos: ${Object.keys(limits).length} · sentidos aprendidos: ${Object.keys(wrong).length}</small></div>`
-      : `<div class="txt"><b>Sin base de radares</b><small>Poné tu radars-uy.json en la carpeta data/ (ver README).</small></div>`;
+      ? `<div class="txt"><b>${base.length} radares fijos en la base</b><small>${nM ? `MTOP ${nM} · ` : ""}${nA ? `ANSV ${nA} · ` : ""}OpenStreetMap ${base.length - nM - nA}${baseInfo.version ? " · " + baseInfo.version : ""}${baseInfo.file?.includes("ejemplo") ? " · archivo de ejemplo" : ""}<br>Límites fijados por vos: ${Object.keys(limits).length} · sentidos aprendidos: ${Object.keys(wrong).length}</small></div>`
+      : `<div class="txt"><b>Sin base de radares</b><small>Poné radars-uy.json y/o radars-ar.json en la carpeta data/ (ver README).</small></div>`;
     const el = $("myRadars");
     if (!radars.length) el.innerHTML = '<p class="hint" style="margin:0">Todavía no marcaste radares. Usá el botón MARCAR mientras manejás.</p>';
     else {
@@ -334,7 +338,7 @@ function fillPage(id) {
     $("aboutPanel").innerHTML = `<div class="lstatus"><img src="assets/icons/icon-192.png" alt="" style="width:52px;height:52px;border-radius:14px"><span class="txt"><b>Ramón ${VERSION}</b><small>Alertas de radares · con luz de tablero.</small></span></div>
       <p class="hint" style="margin:0">${S.alertMode === "speed" ? `Con un radar a menos de ${formatDistance(S.greenRange)}: verde si vas bien · naranja desde ${S.yellowMargin} km/h abajo del límite · rojo si te pasás del límite.` : `Verde: radar a menos de ${formatDistance(S.greenRange)} · Naranja: a menos de ${S.orangeRange} m · Rojo: vas a ${S.margin} km/h o menos del límite, o por encima.`}</p>
       <p class="hint" style="margin:0">Los avisos son preventivos. El GPS, el sentido y los datos pueden tener errores. Respetá siempre la señalización y no manipules el teléfono mientras manejás.</p>
-      <p class="hint" style="margin:0">Datos: Ministerio de Transporte y Obras Públicas (MTOP) · © colaboradores de OpenStreetMap (ODbL). Tus radares y ajustes quedan solo en este teléfono.</p>`;
+      <p class="hint" style="margin:0">Datos: Ministerio de Transporte y Obras Públicas (MTOP, Uruguay) · Agencia Nacional de Seguridad Vial (ANSV, Argentina, CC BY 4.0) · © colaboradores de OpenStreetMap (ODbL). Tus radares y ajustes quedan solo en este teléfono.</p>`;
   }
 }
 const menu = createMenu({
@@ -363,14 +367,19 @@ $("menuBtn").onclick = () => menu.open();
 $("aboutLink").onclick = (e) => { e.preventDefault(); menu.open("about"); };
 
 // ---------- Datos de radares ----------
-async function loadBase() {
-  for (const url of DATA_URLS) {
+async function loadOne(urls) {
+  for (const url of urls) {
     try {
       const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) continue;
-      const d = parseBase(await r.json()); if (!d.radars.length) continue;
-      base = d.radars; baseInfo = { version: d.version, file: url }; break;
+      const d = parseBase(await r.json()); if (d.radars.length) return { ...d, file: url };
     } catch {}
   }
+  return null;
+}
+async function loadBase() {
+  const docs = (await Promise.all(DATA_URLS.map(loadOne))).filter(Boolean);
+  const m = mergeBases(docs);
+  base = m.radars; baseInfo = { version: m.version, file: docs.map((d) => d.file).join(" ") };
   menu.rerender(); evaluate();
 }
 

@@ -46,3 +46,13 @@ export function parseBase(doc) {
   const radars = (doc?.radars || []).filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lon));
   return { radars, version: doc?.version || null };
 }
+
+/** Junta varias bases (por ejemplo Uruguay + Argentina) sin repetir ids. */
+export function mergeBases(docs) {
+  const seen = new Set(), radars = [], versions = [];
+  for (const d of docs) {
+    if (d.version) versions.push(d.version);
+    for (const r of d.radars) if (!seen.has(r.id)) { seen.add(r.id); radars.push(r); }
+  }
+  return { radars, version: versions.sort().pop() || null };
+}

@@ -1,7 +1,7 @@
 // Pruebas de la lógica (sin navegador): npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, applies, distance, bearing, combine, markRadar, dropExpired, MOBILE_TTL, encodeState } from "../src/core/index.js";
+import { evaluate, applies, distance, bearing, combine, markRadar, dropExpired, MOBILE_TTL, encodeState, mergeBases } from "../src/core/index.js";
 
 // Un punto a "m" metros al norte de p
 const north = (p, m) => ({ lat: p.lat + m / 111320, lon: p.lon });
@@ -85,4 +85,12 @@ test("paquete para la luz", () => {
   assert.deepEqual([...encodeState(0, 200, {}, { eyes: { style: "robot", every: 30, nonce: 7 } })].slice(8), [5, 30, 7]);
   // Sin radar ni velocidad
   assert.deepEqual([...encodeState(0, 200, {}, { dist: null, limit: null, speed: null })], [0, 200, 2, 255, 255, 0, 255, 0]);
+});
+
+test("junta las bases de Uruguay y Argentina sin repetir", () => {
+  const uy = { version: "2026-12-09", radars: [{ id: "mtop-1", lat: -34.9, lon: -56.1 }, { id: "osm-5", lat: -34.8, lon: -56 }] };
+  const ar = { version: "2026-12-18", radars: [{ id: "ansv-1", lat: -34.6, lon: -58.4 }, { id: "osm-5", lat: -34.8, lon: -56 }] };
+  const m = mergeBases([uy, ar]);
+  assert.deepEqual(m.radars.map((r) => r.id), ["mtop-1", "osm-5", "ansv-1"]);
+  assert.equal(m.version, "2026-12-18");
 });
