@@ -1,0 +1,88 @@
+# Arma la app nativa de Ramón para iPhone en una Mac de GitHub (gratis en repos públicos)
+# y deja el archivo Ramon.ipa SIN FIRMAR en la página de Releases ("iPhone · última versión").
+# Se firma e instala en el iPhone con SideStore (Apple ID gratis). Ver nativa/LEEME.md.
+#
+# Corre solo cuando cambia algo de la app nativa o de la lógica compartida, o a mano desde
+# la pestaña Actions → "App iPhone" → Run workflow.
+name: App iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "nativa/**"
+      - "src/core/**"
+      - "src/screen/anims/**"
+      - ".github/workflows/iphone.yml"
+
+permissions:
+  contents: write   # para publicar el .ipa en Releases
+
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: xcode-27        # macOS 27 + Xcode 27 (Expo SDK 58 lo pide). Si un día falla, probar macos-latest.
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: nativa
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: nativa/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Animaciones de ojos (desde src/screen/anims)
+        run: npm run anims
+
+      - name: Generar el proyecto de Xcode (expo prebuild)
+        run: npx expo prebuild --platform ios --clean
+        env:
+          CI: 1
+
+      - name: Compilar sin firmar
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/Ramon.xcworkspace \
+            -scheme Ramon \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 200
+
+      - name: Empaquetar Ramon.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Ramon.app Payload/
+          zip -qry Ramon.ipa Payload
+          ls -lh Ramon.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ramon-ipa
+          path: nativa/Ramon.ipa
+          retention-days: 14
+
+      - name: Publicar en Releases ("iphone-ultima")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          gh release delete iphone-ultima --yes --cleanup-tag || true
+          gh release create iphone-ultima Ramon.ipa \
+            --title "iPhone · última versión ($VERSION, build ${{ github.run_number }})" \
+            --notes "App Ramón $VERSION sin firmar, armada el $(date -u '+%d/%m/%Y %H:%M') UTC desde ${GITHUB_SHA::7}. En el iPhone: tocá Ramon.ipa → Compartir → SideStore." \
+            --prerelease

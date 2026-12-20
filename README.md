@@ -75,6 +75,8 @@ radar-light/
 ├─ tools/                  scripts Python (build_radars.py, mapa, conteo)
 ├─ firmware/radar_light_ble/  código de la luz (Arduino, ESP32-C3)
 ├─ firmware/radar_light_pantalla/  código de la luz con pantalla TFT
+├─ nativa/                APP NATIVA (Expo): ver nativa/LEEME.md
+├─ .github/workflows/      iphone.yml: arma Ramon.ipa en una Mac de GitHub
 ├─ tests/                  pruebas de la lógica (npm test)
 └─ docs/capturas/          capturas de pantalla
 ```
@@ -106,11 +108,13 @@ flags bit0 = silencio, bit1 = pitido continuo en rojo. Distancia en metros (6553
 velocidad 255 = sin dato, info bit0 = móvil, bit1 = sentido desconocido, bit2 = GPS ok. El firmware sin pantalla lee solo los 3 primeros.
 Luz → app: 1 = radar fijo, 2 = móvil, 3 = “no es mi sentido”.
 
-## Para la app Android / iPhone
+## App nativa (iPhone, después Android)
 
-Todo `src/core/` es JavaScript sin dependencias del navegador: se copia tal cual a un proyecto Expo / React Native.
-Lo que cambia es `src/web/` (GPS → `expo-location` con segundo plano, Bluetooth → `react-native-ble-plx`, guardado → AsyncStorage)
-y la interfaz.
+Está en la carpeta **`nativa/`** (Expo / React Native). Usa la misma lógica de `src/core/` y las mismas
+animaciones de `src/screen/anims/` (no hay copias: si cambiás algo ahí, cambia en la web y en la app).
+Anda con la pantalla apagada: GPS en segundo plano, luz Bluetooth que se conecta sola y pitidos.
+Cada push que toque `nativa/`, `src/core/` o `src/screen/anims/` arma el `.ipa` en GitHub Actions y lo deja
+en **Releases → “iPhone · última versión”**. Cómo instalarlo en el iPhone: [`nativa/LEEME.md`](nativa/LEEME.md).
 
 ---
 Avisos preventivos. El GPS, el sentido y los datos pueden tener errores. Respetá siempre la señalización.

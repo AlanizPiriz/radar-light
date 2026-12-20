@@ -1,5 +1,20 @@
 # Cambios
 
+## App nativa 2.0.0 (2026-12-20) · primera versión para iPhone
+- Nueva carpeta `nativa/`: app Ramón nativa con Expo (SDK 58). Misma lógica (`src/core`), mismos ajustes,
+  mismo diseño y los 12 estilos de ojos (`src/screen/anims`, dibujados tal cual).
+- **Sigue andando con la pantalla apagada o usando otra app**: GPS en segundo plano (barrita azul),
+  luz Bluetooth y pitidos del teléfono mezclados con la música.
+- **La luz se conecta sola**: la primera vez se busca con “Conectar luz”; después, al abrir la app y cada vez
+  que la luz aparece (al prender el auto), sin tocar nada.
+- **Arranca sola al subir al auto**: cuando la luz se prende con el auto, iOS reconecta y despierta a Ramón,
+  que prende el GPS sola. Si la luz desaparece 3 minutos, apaga ese GPS. Necesita ubicación en "Siempre".
+- La base de radares (Uruguay + Argentina) se baja de la web de Ramón en GitHub Pages y queda guardada para
+  andar sin señal. Botón “Actualizar ahora” en Ajustes → Radares y datos.
+- `.github/workflows/iphone.yml`: arma `Ramon.ipa` sin firmar en una Mac de GitHub y lo publica en Releases.
+  Se instala con SideStore y un Apple ID gratis (ver `nativa/LEEME.md`).
+- La app web sigue igual (1.5.0).
+
 ## 1.5.0 (2026-12-18) · Argentina
 - La app carga también **data/radars-ar.json** (Argentina) junto con la de Uruguay. Por ahora carga todo junto;
   más adelante se podrá elegir el país.

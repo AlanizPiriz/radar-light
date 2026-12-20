@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Ramón",
+    "slug": "ramon",
+    "scheme": "ramon",
+    "version": "2.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0C0C0E"
+    },
+    "ios": {
+      "bundleIdentifier": "uy.ramon.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location",
+          "bluetooth-central",
+          "audio"
+        ],
+        "NSBluetoothAlwaysUsageDescription": "Ramón se conecta con tu luz de tablero por Bluetooth, también con la pantalla apagada.",
+        "NSLocationWhenInUseUsageDescription": "Ramón usa tu ubicación para avisarte de los radares que tenés adelante. No sale de tu teléfono.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Elegí “Permitir siempre” para que Ramón te siga avisando con la pantalla apagada o usando otra app (Waze, Spotify…). Tu ubicación no sale del teléfono.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "uy.ramon.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon.png",
+        "backgroundColor": "#0C0C0E"
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "locationWhenInUsePermission": "Ramón usa tu ubicación para avisarte de los radares que tenés adelante. No sale de tu teléfono.",
+          "locationAlwaysAndWhenInUsePermission": "Elegí “Permitir siempre” para que Ramón te siga avisando con la pantalla apagada o usando otra app (Waze, Spotify…). Tu ubicación no sale del teléfono."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "react-native-ble-manager",
+        {
+          "isBleRequired": false,
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Ramón se conecta con tu luz de tablero por Bluetooth, también con la pantalla apagada."
+        }
+      ]
+    ]
+  }
+}
