@@ -1,0 +1,9 @@
+{
+  "name": "ramon-audio",
+  "version": "1.0.0",
+  "description": "Ramón: dice por dónde sale el sonido del iPhone (parlantes del auto, Bluetooth o el propio teléfono).",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "Ramón",
+  "homepage": "https://github.com/AlanizPiriz/radar-light"
+}

@@ -1,5 +1,23 @@
 # Cambios
 
+## App nativa 2.0.3 (2026-12-20)
+- **Pita uno solo**: nuevo ajuste "Dónde pitar" (Alertas y sonido): Automático / Solo la luz / Solo el teléfono.
+  Automático: si el iPhone suena por los parlantes del auto (Bluetooth o CarPlay) pita el teléfono y la luz
+  queda callada (sigue mostrando los colores); si no, pita la luz. Sin luz conectada pita el teléfono.
+  Reemplaza a "Pitidos en el teléfono" y "Pitar también con la luz conectada".
+- Módulo propio `nativa/modules/ramon-audio` (Swift) para saber por dónde sale el sonido.
+
+## App nativa 2.0.2 + firmware 0.6.2 (2026-12-20)
+- Los pitidos del teléfono suenan **encima de la música** sin bajarle el volumen (antes la bajaban y a veces
+  quedaba baja).
+- Firmware 0.6.2: al prender la luz en el auto ya no aparece "NO ES MI SENTIDO" solo. El botón se ignora
+  hasta verlo suelto 300 ms, y los "toques" de menos de 30 ms (ruido) se descartan.
+
+## App nativa 2.0.1 (2026-12-20)
+- **GPS solo en el auto**: si ya conectaste una luz, con Ramón en segundo plano y sin la luz por 3 minutos
+  se apaga el GPS (antes quedaba prendido todo el día si abrías la app a mano). Se vuelve a prender solo
+  cuando la luz se conecta o cuando abrís Ramón. Se puede desactivar en Ajustes → GPS y segundo plano.
+
 ## App nativa 2.0.0 (2026-12-20) · primera versión para iPhone
 - Nueva carpeta `nativa/`: app Ramón nativa con Expo (SDK 58). Misma lógica (`src/core`), mismos ajustes,
   mismo diseño y los 12 estilos de ojos (`src/screen/anims`, dibujados tal cual).

@@ -11,7 +11,7 @@ import { Back, Bt, Chevron, Close } from "./icons.js";
 import { useEngine } from "./hooks.js";
 import { DATA_SITE } from "../data.js";
 
-export const VERSION = "2.0.0";
+export const VERSION = "2.0.3";
 const E = En.E, SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
 const yes = (q, fn) => Alert.alert("Ramón", q, [{ text: "Cancelar", style: "cancel" }, { text: "Sí", style: "destructive", onPress: fn }]);
 
@@ -20,8 +20,8 @@ const PAGES = [
     summary: (S) => (S.alertMode === "speed" ? `Color por velocidad · naranja a ${S.yellowMargin} km/h` : `Color por distancia · rojo a ${S.margin} km/h`) + (S.mute ? " · silenciado" : ""),
     items: [
       { type: "toggle", key: "mute", label: "Silenciar todo", hint: "Apaga los pitidos del teléfono y de la luz. También con la campana." },
-      { type: "toggle", key: "phoneSound", label: "Pitidos en el teléfono", hint: "Suenan también con la pantalla apagada, mezclados con la música." },
-      { type: "toggle", key: "phoneSoundWithLight", label: "Pitar también con la luz conectada", hint: "Apagado: si la luz está conectada, suena solo la luz." },
+      { type: "choice", key: "soundWhere", label: "Dónde pitar", options: [["auto", "Automático"], ["light", "Solo la luz"], ["phone", "Solo el teléfono"]], hint: "Siempre pita uno solo. Automático: si el teléfono suena por los parlantes del auto (Bluetooth o CarPlay), pita el teléfono y la luz no; si no, pita la luz. Sin luz conectada, pita el teléfono (encima de la música, también con la pantalla apagada). Ojo: si el auto está en la radio y no en Bluetooth, no vas a escuchar el teléfono: elegí “En la luz”." },
+      { type: "status", text: () => E.inCar ? "🔊 Ahora el teléfono suena por el auto" : "📱 Ahora el teléfono suena por su parlante" },
       { type: "toggle", key: "redContinuous", label: "Pitido continuo en rojo", hint: "Mientras vayas por encima del límite sigue pitando." },
       { type: "toggle", key: "vibrate", label: "Vibrar" },
       { type: "choice", key: "alertMode", label: "Color de la luz", options: [["speed", "Según mi velocidad"], ["distance", "Según la distancia"]], hint: "Velocidad: con un radar adelante, verde si vas bien, naranja cerca del límite, rojo si te pasaste. Distancia: verde al acercarte, naranja cerca del radar, rojo cerca del límite." },
@@ -47,7 +47,8 @@ const PAGES = [
     ] },
   { id: "gps", group: "Conexiones", icon: "📍", title: "GPS y segundo plano",
     summary: () => ({ on: "GPS activo", wait: "Buscando señal", denied: "Sin permiso de ubicación", off: "GPS en pausa" })[E.gps] + (E.S.autoStartGps ? " · arranca solo" : ""),
-    items: [{ type: "gps" }, { type: "toggle", key: "autoStartGps", label: "Arrancar el GPS al abrir la app" }] },
+    items: [{ type: "gps" }, { type: "toggle", key: "autoStartGps", label: "Arrancar el GPS al abrir la app y al conectarse la luz" },
+      { type: "toggle", key: "gpsOnlyInCar", label: "GPS solo en el auto (con la luz)", hint: "Con Ramón en segundo plano, si la luz no está conectada por 3 minutos se apaga el GPS para no gastar batería. Se prende solo cuando la luz se conecta. Con la app abierta en pantalla sigue andando." }] },
   { id: "light", group: "Conexiones", icon: "💡", title: "Luz Bluetooth",
     summary: () => ({ on: "Conectada", connecting: "Conectando…", searching: "Buscando…", lost: "Esperando que aparezca", "bt-off": "Bluetooth apagado" })[En.light.status] || (En.light.known ? "Desconectada" : "Sin configurar"),
     items: [
@@ -126,6 +127,7 @@ function Item({ it, close }) {
   if (it.type === "buttons") return (
     <View style={st.btnRow}>{it.buttons.map(([t, fn]) => <Btn key={t} t={t} onPress={() => fn(close)} />)}</View>
   );
+  if (it.type === "status") return <Text style={[st.hint, { marginBottom: 12, paddingHorizontal: 4 }]}>{it.text()}</Text>;
   if (it.type === "note") return <Text style={[st.hint, { marginBottom: 12, paddingHorizontal: 4 }]}>{it.text}</Text>;
   if (it.type === "gps") return <GpsPanel />;
   if (it.type === "light") return <LightPanel />;

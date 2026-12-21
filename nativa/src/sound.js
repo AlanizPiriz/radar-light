@@ -1,6 +1,6 @@
 // Pitidos en el teléfono (mismos tonos que la web, grabados en assets/sonidos) y vibración.
 // Suenan también con la pantalla apagada: la app tiene el modo de fondo "audio" y la sesión de audio
-// se mezcla con la música o Waze sin cortarla.
+// se mezcla con la música o Waze ENCIMA, sin bajarle el volumen (2.0.2: antes la bajaba y a veces quedaba baja).
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { Vibration } from "react-native";
@@ -15,7 +15,7 @@ const FILES = {
 let players = null;
 
 export async function initAudio() {
-  try { await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: "duckOthers" }); } catch {}
+  try { await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: "mixWithOthers" }); } catch {}
   if (!players) players = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, createAudioPlayer(f)]));
 }
 export function play(name) {

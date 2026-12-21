@@ -89,7 +89,9 @@ Con la luz enchufada al USB del auto no hace falta abrir Ramón:
 
 1. Prendés el auto → la luz se prende → el iPhone la reconecta solo (aunque esté bloqueado en el bolsillo).
 2. Si Ramón estaba dormida, iOS la despierta por la luz y Ramón **prende el GPS sola**.
-3. Bajás del auto → si la luz no vuelve en 3 minutos, Ramón apaga el GPS (que había prendido la luz) para no gastar batería.
+3. Bajás del auto → con Ramón en segundo plano y sin la luz por 3 minutos, Ramón apaga el GPS para no gastar
+   batería (desaparece la flecha de ubicación). Con la app abierta en pantalla, el GPS sigue.
+   Se puede desactivar en Ajustes → GPS y segundo plano → "GPS solo en el auto".
 
 Para que ande:
 - Ubicación en **"Siempre"** (Ajustes → Ramón → Ubicación). Con "Al usar la app", iOS no deja prender el GPS
@@ -124,6 +126,7 @@ npm run bundle-ios   # comprueba que todo el JavaScript arma bien (no necesita M
 - `src/engine.js`: el motor (GPS → alertas → luz y pitidos). No depende de la pantalla.
 - `src/location.js`: GPS en segundo plano (expo-location + expo-task-manager).
 - `src/light.js`: luz Bluetooth (react-native-ble-manager), conexión automática.
+- `modules/ramon-audio/`: módulo propio en Swift que dice por dónde sale el sonido (auto o teléfono).
 - `src/sound.js`: pitidos (expo-audio, `assets/sonidos/*.wav`, mismos tonos que la web).
 - `src/data.js`: baja y guarda la base de radares.
 - `src/ui/`: pantallas (Main = vertical, Pantalla = horizontal, Menu = ajustes, Eyes = animaciones de ojos).

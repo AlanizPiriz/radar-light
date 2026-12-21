@@ -12,6 +12,7 @@ import { onGps, startGps as startLocation, stopGps as stopLocation } from "./loc
 import { createLight } from "./light.js";
 import { createAlertSound, initAudio, SOUNDS, vibrate } from "./sound.js";
 import { cachedBase, refreshBase } from "./data.js";
+import { soundInCar } from "../modules/ramon-audio";
 
 const listeners = new Set();
 let version = 0;
@@ -36,7 +37,18 @@ const saveSettings = () => save(KEYS.settings, E.S);
 const saveRadars = () => { save(KEYS.radars, E.radars); emit(); };
 
 // ---------- Salidas ----------
-const phoneSoundOn = () => !E.S.mute && E.S.phoneSound && (E.S.phoneSoundWithLight || !light.connected);
+// Dónde pitar (ajuste soundWhere):
+//  "auto":  si el iPhone suena por los parlantes del auto (Bluetooth o CarPlay) pita el teléfono y la luz calla;
+//           si no, pita la luz (y el teléfono solo cuando no hay luz conectada).
+//  "light": solo la luz (el teléfono solo si no hay luz) · "phone": solo el teléfono. Nunca los dos a la vez.
+E.inCar = false;
+function beepOn() {
+  const w = E.S.soundWhere || "auto", lightOn = light.connected;
+  if (w === "phone") return { phone: true, light: false };
+  if (w === "light") return { phone: !lightOn, light: true };
+  return E.inCar ? { phone: true, light: false } : { phone: !lightOn, light: true };
+}
+const phoneSoundOn = () => !E.S.mute && beepOn().phone;
 const sound = createAlertSound({ enabled: phoneSoundOn, redContinuous: () => E.S.redContinuous, vibrate: () => E.S.vibrate && !E.S.mute && AppState.currentState === "active" });
 export const light = createLight({ onStatus: lightStatus, onButton: lightButton, autoRetry: () => E.S.lightAuto });
 
@@ -44,7 +56,7 @@ export const isNight = () => { const h = new Date().getHours(); return h >= 20 |
 function lightPacket() {
   const S = E.S;
   const b = S.lightBrightness === "auto" ? (isNight() ? BRIGHTNESS.low : 200) : BRIGHTNESS[S.lightBrightness] ?? 200;
-  const eyes = { style: S.anim, every: S.every, nonce: E.eyesNonce }, flags = { mute: S.mute, redContinuous: S.redContinuous };
+  const eyes = { style: S.anim, every: S.every, nonce: E.eyesNonce }, flags = { mute: S.mute || !beepOn().light, redContinuous: S.redContinuous };
   const demo = E.demo;
   if (demo) return encodeState(STATE_CODE[demo.state] || 0, b, flags, {
     dist: demo.state ? demo.dist : null, limit: demo.limit ?? null, speed: demo.speed ?? null, mobile: demo.type === "mobile", gps: true, eyes });
@@ -95,36 +107,40 @@ onGps((c) => {
   evaluate();
 }, (err) => { E.message = "GPS: " + (err?.message || "error"); emit(); });
 
-export async function startGps(byUser = true) {
-  if (byUser !== false) gpsByLight = false;
+export async function startGps() {
   if (E.gps === "on" || E.gps === "wait") return;
   E.gps = "wait"; E.message = ""; emit();
   const r = await startLocation();
-  if (r.state === "on") { if (E.gps === "wait") emit(); return; }
+  if (r.state === "on") { if (E.gps === "wait") emit(); checkIdleGps(); return; }
   E.gps = r.state; E.message = r.state === "denied" ? "Sin permiso de ubicación: habilitalo en Ajustes → Ramón → Ubicación." : r.text || "";
   emit();
 }
 export async function pauseGps() {
-  clearTimeout(gpsOffTimer);
+  clearTimeout(gpsOffTimer); gpsOffTimer = null;
   await stopLocation();
   heading.reset(); E.current = null; E.alert = { state: "" }; E.gps = "off"; E.gpsAcc = null; E.message = "";
   sound.stop(); lightSend(); emit();
 }
 
-// ---------- Luz ----------
-// Al subir al auto: la luz se prende con el USB, iOS reconecta (y despierta a Ramón si estaba dormida)
-// y acá se prende el GPS solo. Al bajar: si la luz no vuelve en 3 min, se apaga el GPS que prendió ella.
-let gpsByLight = false, gpsOffTimer = null;
+// ---------- GPS solo en el auto ----------
+// Al subir: la luz se prende con el USB, iOS reconecta (y despierta a Ramón si estaba dormida) y se prende el GPS.
+// Al bajar: con Ramón en segundo plano y sin luz por 3 minutos, se apaga el GPS (no gasta batería todo el día).
+// Con la app a la vista el GPS sigue (para mirar o probar sin la luz).
+let gpsOffTimer = null;
 const LIGHT_GONE_MS = 3 * 60 * 1000;
+export function checkIdleGps() {
+  if (!E.S) return;
+  const idle = E.S.gpsOnlyInCar && light.known && !light.connected && AppState.currentState !== "active" && E.gps !== "off" && !E.demo;
+  if (!idle) { clearTimeout(gpsOffTimer); gpsOffTimer = null; return; }
+  if (!gpsOffTimer) gpsOffTimer = setTimeout(() => { gpsOffTimer = null; if (!light.connected && AppState.currentState !== "active") pauseGps(); }, LIGHT_GONE_MS);
+}
+AppState.addEventListener("change", () => checkIdleGps());
+
+// ---------- Luz ----------
 function lightStatus(st, msg) {
   if (!E.S) return;
-  if (st === "on") {
-    clearTimeout(gpsOffTimer);
-    if (E.S.onboarded && E.S.autoStartGps && (E.gps === "off")) { gpsByLight = true; startGps(false); }
-  } else if ((st === "lost" || st === "off") && gpsByLight) {
-    clearTimeout(gpsOffTimer);
-    gpsOffTimer = setTimeout(() => { if (!light.connected && gpsByLight) { gpsByLight = false; pauseGps(); } }, LIGHT_GONE_MS);
-  }
+  if (st === "on" && E.S.onboarded && E.S.autoStartGps && E.gps === "off") startGps();
+  checkIdleGps();
   if (st === "on") {
     if (!E.S.lightKnown) { E.S.lightKnown = true; saveSettings(); }
     lightSend(true); toast("💡 Luz conectada", "fixed");
@@ -141,7 +157,12 @@ function lightButton(v) {
     if (canWrongWay()) wrongWay(); else toast("No hay radar sin sentido para descartar", "info");
   }
 }
-setInterval(() => lightSend(true), 3000); // latido: si la luz no recibe nada en 20 s se pone azul
+// Latido cada 3 s: si la luz no recibe nada en 20 s se pone azul. De paso se mira si el sonido sale por el auto.
+setInterval(() => {
+  const car = soundInCar();
+  if (car !== E.inCar) { E.inCar = car; emit(); }
+  lightSend(true);
+}, 3000);
 
 // ---------- Marcar ----------
 const TAP_WINDOW = 600, UNDO_MS = 10000;
@@ -213,8 +234,9 @@ export function clearRadars() { E.radars = []; saveRadars(); evaluate(); }
 // ---------- Ajustes ----------
 export function setSetting(k, v) {
   E.S[k] = v; saveSettings();
+  if (k === "gpsOnlyInCar") checkIdleGps();
   if (k === "anim") E.eyesNonce++;
-  if (["mute", "anim", "every", "lightBrightness", "redContinuous"].includes(k)) lightSend();
+  if (["mute", "anim", "every", "lightBrightness", "redContinuous", "soundWhere"].includes(k)) lightSend();
   if (["greenRange", "orangeRange", "margin", "alertMode", "yellowMargin"].includes(k)) evaluate();
   emit();
 }
@@ -258,7 +280,9 @@ let booting = null;
 export function boot() {
   booting = booting || (async () => {
     await loadAll();
-    E.S = mergeSettings(load(KEYS.settings, null), null);
+    E.S = { gpsOnlyInCar: true, ...mergeSettings(load(KEYS.settings, null), null) };
+    if (!E.S.soundWhere || E.S.soundWhere === "both") E.S.soundWhere = E.S.phoneSound === false ? "light" : "auto";
+    E.inCar = soundInCar();
     E.radars = dropExpired(load(KEYS.radars, [])); E.limits = load(KEYS.limits, {}); E.osmLimits = load(KEYS.osmLimits, {}); E.wrong = load(KEYS.wrongWay, {});
     save(KEYS.radars, E.radars);
     applyBase(cachedBase());
