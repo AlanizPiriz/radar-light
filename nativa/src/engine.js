@@ -434,7 +434,7 @@ async function checkRain() {
 
 // ---------- Saludo al conectar la luz (2.0.4) ----------
 let lastHello = 0;
-function greet() {
+function greet(intentos = 0) {
   if (!light.connected || Date.now() - lastHello < 30 * 60 * 1000) return;
   E.inCar = soundInCar();
   const d = new Date(), m = d.getMonth() + 1, dia = d.getDate(), h = d.getHours();
@@ -443,4 +443,5 @@ function greet() {
   const frase = m === 12 && (dia === 24 || dia === 25) ? "navidad" : m === 1 && dia === 1 ? "anio-nuevo" : carnaval ? "carnaval"
     : h >= 5 && h < 12 ? "hola-manana" : h >= 12 && h < 20 ? "hola-tarde" : "hola-noche";
   if (sayNow(frase)) lastHello = Date.now();
+  else if(intentos < 12) setTimeout(() => greet(intentos + 1), 5000);
 }
