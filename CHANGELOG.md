@@ -1,5 +1,9 @@
 # Cambios
 
+## App nativa 2.0.5 (2026-12-23)
+- Voz de Ramón más fuerte (Alan: "se escucha muy baja"): las 40 frases normalizadas a unos -11 LUFS, compresión
+  suave y limitador (antes -15 a -20 LUFS, unos 6-8 dB más bajas que los pitidos).
+
 ## App nativa 2.0.4 + firmware 0.7.0 (2026-12-22)
 - **El radar ya pasado no se vuelve a prender**: Ramón recuerda los radares que pasaste y no los vuelve a avisar
   hasta que te alejes 300 m (o des la vuelta). Antes, el GPS "saltaba" unos metros justo después del radar

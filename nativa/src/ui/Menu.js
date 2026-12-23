@@ -13,7 +13,7 @@ import { DATA_SITE } from "../data.js";
 import { ACCESORIO_NOMBRE } from "../../../src/core/accesorio.js";
 import { liveAvailable } from "../live.js";
 
-export const VERSION = "2.0.4";
+export const VERSION = "2.0.5";
 const E = En.E, SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
 const yes = (q, fn) => Alert.alert("Ramón", q, [{ text: "Cancelar", style: "cancel" }, { text: "Sí", style: "destructive", onPress: fn }]);
 
