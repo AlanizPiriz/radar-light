@@ -18,6 +18,9 @@ const FILES = {
 };
 const VOCES = { jacinto: JACINTO };
 let players = null;              // expo-audio (Android / respaldo)
+// 2.0.6: modo "aviso de navegación" solo cuando hace falta (lo decide el motor: auto + radio). Si no, volumen normal.
+let promptMode = () => false;
+export const setPromptMode = (fn) => { promptMode = fn; };
 const uris = {};                 // archivo local de cada sonido (iPhone)
 
 async function uriOf(key, mod) {
@@ -36,7 +39,7 @@ export async function initAudio() {
   if (!players) players = Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, createAudioPlayer(f)]));
 }
 export function play(name) {
-  if (hasNativeAudio) { const u = uris[name]; if (u) playPrompt(u, false); else uriOf(name, FILES[name]).then((x) => x && playPrompt(x, false)); return; }
+  if (hasNativeAudio) { const pm = promptMode(), u = uris[name]; if (u) playPrompt(u, false, pm); else uriOf(name, FILES[name]).then((x) => x && playPrompt(x, false, pm)); return; }
   const p = players?.[name];
   if (!p) return;
   try { p.seekTo(0); p.play(); } catch {}
@@ -50,7 +53,7 @@ export function say(voice, phrase) {
   let key = phrase;
   if (!V[key]) { const vs = Object.keys(V).filter((k) => k.startsWith(phrase + "-") && /-\d$/.test(k)); if (!vs.length) return false; key = vs[Math.floor(Math.random() * vs.length)]; }
   const id = voice + "/" + key;
-  if (hasNativeAudio) { uriOf(id, V[key]).then((u) => u && playPrompt(u, true)); return true; }
+  if (hasNativeAudio) { const pm = promptMode(); uriOf(id, V[key]).then((u) => u && playPrompt(u, true, pm)); return true; }
   try { vplayers[id] = vplayers[id] || createAudioPlayer(V[key]); vplayers[id].seekTo(0); vplayers[id].play(); return true; } catch { return false; }
 }
 export const hasVoice = (voice) => !!VOCES[voice];

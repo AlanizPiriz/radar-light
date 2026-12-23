@@ -20,8 +20,11 @@ export function soundInCar() {
 export function otherAudioPlaying() {
   try { return !!M?.otherAudioPlaying(); } catch { return false; }
 }
-/** Reproduce un archivo local como aviso (modo voicePrompt). duck = baja un poco la música mientras habla. */
-export function playPrompt(uri, duck = false) {
-  try { M?.play(uri, !!duck); return true; } catch { return false; }
+/**
+ * Reproduce un archivo local y después suelta el audio. duck = baja un poco la música mientras habla.
+ * prompt = modo aviso de navegación (CarPlay lo mezcla con la radio, pero más bajo); false = volumen normal.
+ */
+export function playPrompt(uri, duck = false, prompt = false) {
+  try { M?.play(uri, !!duck, !!prompt); return true; } catch { return false; }
 }
 export function stopPrompt() { try { M?.stop(); } catch {} }

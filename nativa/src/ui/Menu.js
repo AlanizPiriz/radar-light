@@ -13,7 +13,7 @@ import { DATA_SITE } from "../data.js";
 import { ACCESORIO_NOMBRE } from "../../../src/core/accesorio.js";
 import { liveAvailable } from "../live.js";
 
-export const VERSION = "2.0.5";
+export const VERSION = "2.0.6";
 const E = En.E, SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
 const yes = (q, fn) => Alert.alert("Ramón", q, [{ text: "Cancelar", style: "cancel" }, { text: "Sí", style: "destructive", onPress: fn }]);
 
@@ -25,6 +25,7 @@ const PAGES = [
       { type: "choice", key: "soundWhere", label: "Dónde pitar", options: [["auto", "Automático"], ["light", "Solo la luz"], ["phone", "Solo el teléfono"]], hint: "Siempre pita uno solo. Automático: si el teléfono suena por los parlantes del auto (Bluetooth o CarPlay), pita el teléfono y la luz no; si no, pita la luz. Sin luz conectada, pita el teléfono (encima de la música, también con la pantalla apagada)." },
       { type: "status", text: () => E.inCar ? "🔊 Ahora el teléfono suena por el auto" : "📱 Ahora el teléfono suena por su parlante" },
       { type: "choice", key: "voice", label: "Voz de Ramón", options: [["jacinto", "Voz (Jacinto)"], ["off", "Solo pitidos"]], hint: "Cuando suena el teléfono, Ramón habla: “Radar a 300”, “Aflojá, m'hijo”, “¡Zafaste!”… La luz sigue con sus pitidos. Voz de prueba hecha con ElevenLabs." },
+      { type: "choice", key: "voiceVolume", label: "Volumen de Ramón en el auto", options: [["auto", "Automático"], ["loud", "Siempre fuerte"]], hint: "Automático: con la radio del auto, Ramón suena como aviso de navegación (se mezcla con la radio y después vuelve, pero CarPlay lo pasa más bajo); con música del celular suena a volumen normal. Siempre fuerte: volumen normal siempre (con la radio FM puede que el auto cambie a Bluetooth y no vuelva)." },
       { type: "toggle", key: "radioToLight", label: "Con la radio del auto, que pite la luz", hint: "Si el teléfono está conectado al auto pero no suena nada desde el celular (por ejemplo, escuchás la radio FM), pita la luz y el teléfono queda callado. Apagado: el teléfono avisa como aviso de navegación (en CarPlay se mezcla con la radio y después vuelve)." },
       { type: "toggle", key: "redContinuous", label: "Pitido continuo en rojo", hint: "Mientras vayas por encima del límite sigue pitando." },
       { type: "toggle", key: "vibrate", label: "Vibrar" },

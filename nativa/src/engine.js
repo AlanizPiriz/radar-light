@@ -10,7 +10,7 @@ import {
 import { KEYS, load, save, loadAll } from "./storage.js";
 import { onGps, startGps as startLocation, stopGps as stopLocation } from "./location.js";
 import { createLight } from "./light.js";
-import { createAlertSound, initAudio, SOUNDS, vibrate, say, hasVoice } from "./sound.js";
+import { createAlertSound, initAudio, SOUNDS, vibrate, say, hasVoice, setPromptMode } from "./sound.js";
 import { cachedBase, refreshBase } from "./data.js";
 import { soundInCar, otherAudioPlaying } from "../modules/ramon-audio";
 import { liveUpdate, liveEnd } from "./live.js";
@@ -61,6 +61,11 @@ function beepOn() {
 }
 const phoneSoundOn = () => !E.S.mute && beepOn().phone;
 const sound = createAlertSound({ enabled: phoneSoundOn, redContinuous: () => E.S.redContinuous, speak: speakAlert, vibrate: () => E.S.vibrate && !E.S.mute && AppState.currentState === "active" });
+
+// Modo de audio (2.0.6): "aviso de navegación" (CarPlay lo mezcla con la radio, pero más bajo) solo en el auto
+// cuando el celular no está reproduciendo nada (radio FM o silencio). Con música del celular o fuera del auto:
+// volumen normal (la música baja un poco mientras habla y vuelve). Ajuste "Volumen de Ramón": "loud" = siempre normal.
+setPromptMode(() => !!E.S && E.S.voiceVolume !== "loud" && E.inCar && !otherAudioPlaying());
 
 // ---------- Voz de Ramón (2.0.4) ----------
 // Habla por el teléfono (nunca la luz). Solo si el sonido va al teléfono (ver beepOn) y la voz está elegida.
@@ -325,7 +330,7 @@ let booting = null;
 export function boot() {
   booting = booting || (async () => {
     await loadAll();
-    E.S = { gpsOnlyInCar: true, voice: "jacinto", accesorio: "auto", radioToLight: false, animations: true, ...mergeSettings(load(KEYS.settings, null), null) };
+    E.S = { gpsOnlyInCar: true, voice: "jacinto", accesorio: "auto", radioToLight: false, animations: true, voiceVolume: "auto", ...mergeSettings(load(KEYS.settings, null), null) };
     if (!E.S.soundWhere || E.S.soundWhere === "both") E.S.soundWhere = E.S.phoneSound === false ? "light" : "auto";
     E.inCar = soundInCar();
     E.radars = dropExpired(load(KEYS.radars, [])); E.limits = load(KEYS.limits, {}); E.osmLimits = load(KEYS.osmLimits, {}); E.wrong = load(KEYS.wrongWay, {});
@@ -442,6 +447,7 @@ function greet(intentos = 0) {
   const carnaval = hoy === p.getTime() - 48 * 86400000 || hoy === p.getTime() - 47 * 86400000;
   const frase = m === 12 && (dia === 24 || dia === 25) ? "navidad" : m === 1 && dia === 1 ? "anio-nuevo" : carnaval ? "carnaval"
     : h >= 5 && h < 12 ? "hola-manana" : h >= 12 && h < 20 ? "hola-tarde" : "hola-noche";
+  // si todavía no puede hablar (el audio del auto no está listo), reintenta cada 5 s durante 1 minuto
   if (sayNow(frase)) lastHello = Date.now();
-  else if(intentos < 12) setTimeout(() => greet(intentos + 1), 5000);
+  else if (intentos < 12) setTimeout(() => greet(intentos + 1), 5000);
 }

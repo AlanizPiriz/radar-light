@@ -1,5 +1,11 @@
 # Cambios
 
+## App nativa 2.0.6 (2026-12-23)
+- Voz más fuerte en el auto: el modo "aviso de navegación" (que CarPlay pasa más bajo) se usa solo con la radio
+  del auto (celular sin reproducir nada). Con Spotify / música del celular o fuera del auto: volumen normal y la
+  música baja un poco mientras Ramón habla. Ajuste nuevo "Volumen de Ramón en el auto": Automático / Siempre fuerte.
+- Frases otra vez un poco más fuertes (~-10 LUFS).
+
 ## App nativa 2.0.5 (2026-12-23)
 - Voz de Ramón más fuerte (Alan: "se escucha muy baja"): las 40 frases normalizadas a unos -11 LUFS, compresión
   suave y limitador (antes -15 a -20 LUFS, unos 6-8 dB más bajas que los pitidos).
