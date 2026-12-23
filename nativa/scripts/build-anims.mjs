@@ -25,7 +25,7 @@ const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=de
     if (t >= cur.a.duration) { cur = null; post("fin"); return; }
     cur.a.draw(ctx, t, cw, ch, cur.seed); raf = requestAnimationFrame(frame);
   }
-  window.ramonPlay = function(key){ cancelAnimationFrame(raf); size(); cur = { a: A[key] || A.ramon || A.ojos, t0: performance.now(), seed: Math.random() }; raf = requestAnimationFrame(frame); };
+  window.ramonPlay = function(key, ex){ cancelAnimationFrame(raf); size(); RamonAnims.setExtras(ex || {}); cur = { a: A[key] || A.ramon || A.ojos, t0: performance.now(), seed: Math.random() }; raf = requestAnimationFrame(frame); };
   window.ramonStop = function(){ cancelAnimationFrame(raf); cur = null; ctx.clearRect(0,0,cw,ch); };
   addEventListener("resize", function(){ if (cur) size(); });
   post("lista:" + JSON.stringify(Object.keys(A).map(function(k){ return [k, A[k].nombre]; })));

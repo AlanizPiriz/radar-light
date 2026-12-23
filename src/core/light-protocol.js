@@ -1,3 +1,4 @@
+import { ACCESORIOS, REACCIONES } from "./accesorio.js";
 // Protocolo Bluetooth entre la app y la luz de tablero (ESP32 "RadarLight").
 // Tiene que coincidir con firmware/radar_light_ble/radar_light_ble.ino.
 
@@ -22,6 +23,7 @@ export const ESTILOS_OJOS = ["ojos", "ojo", "curiosos", "dormilon", "felices", "
  *  bytes 3-7 (solo si se pasa `screen`, para la luz con pantalla, firmware 0.4+):
  *    distancia al radar en metros (2 bytes, little endian; 65535 = sin radar),
  *    límite km/h (0 = sin dato), velocidad km/h (255 = sin dato), info (bits INFO).
+ *  bytes 11-13 (firmware 0.7+): accesorio (ACCESORIOS), reacción (REACCIONES), nonce de reacción.
  *  bytes 8-10 (firmware 0.5+): estilo de ojos (índice en ESTILOS_OJOS), cada cuántos segundos (5-255),
  *    contador "mostrá los ojos ya" (cuando cambia, la luz pasa la animación enseguida).
  * El firmware viejo ignora los bytes de más, así que siempre se puede mandar el paquete largo.
@@ -30,12 +32,14 @@ export function encodeState(code, brightness, { mute = false, redContinuous = tr
   const flags = (mute ? FLAG.MUTE : 0) | (redContinuous ? FLAG.RED_CONTINUOUS : 0);
   const head = [code & 3, clamp(brightness, 0, 255), flags];
   if (!screen) return Uint8Array.from(head);
-  const { dist = null, limit = null, speed = null, mobile = false, noSense = false, gps = false, eyes = null } = screen;
+  const { dist = null, limit = null, speed = null, mobile = false, noSense = false, gps = false, eyes = null, extra = null } = screen;
   const d = dist == null || !isFinite(dist) ? NO_DIST : clamp(dist, 0, 65534);
   const info = (mobile ? INFO.MOBILE : 0) | (noSense ? INFO.NO_SENSE : 0) | (gps ? INFO.GPS_OK : 0);
   return Uint8Array.of(...head, d & 255, d >> 8,
     limit == null ? NO_LIMIT : clamp(limit, 1, 254),
     speed == null || !isFinite(speed) ? NO_SPEED : clamp(speed, 0, 254), info,
-    ...(eyes ? [Math.max(0, ESTILOS_OJOS.indexOf(eyes.style)), clamp(eyes.every ?? 20, 5, 255), (eyes.nonce ?? 0) & 255] : []));
+    ...(eyes ? [Math.max(0, ESTILOS_OJOS.indexOf(eyes.style)), (eyes.every === 0 ? 0 : clamp(eyes.every ?? 20, 5, 255)), (eyes.nonce ?? 0) & 255] : []),
+    // bytes 11-13 (firmware 0.7+): accesorio, reacción, nonce de la reacción (cambia = mostrala ya)
+    ...(eyes && extra ? [Math.max(0, ACCESORIOS.indexOf(extra.acc || "")), Math.max(0, REACCIONES.indexOf(extra.reac || "")), (extra.nonce ?? 0) & 255] : []));
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v) | 0));

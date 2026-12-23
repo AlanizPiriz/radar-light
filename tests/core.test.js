@@ -94,3 +94,35 @@ test("junta las bases de Uruguay y Argentina sin repetir", () => {
   assert.deepEqual(m.radars.map((r) => r.id), ["mtop-1", "osm-5", "ansv-1"]);
   assert.equal(m.version, "2026-12-18");
 });
+
+// 2.0.4: radar ya pasado
+import { createPassedTracker, elegirAccesorio, esCarnaval, pascua } from "../src/core/index.js";
+test("radar pasado: no se vuelve a prender con el GPS saltando ni con el repetido", () => {
+  const r = { id: "a", ...north(P, 300), heading: null, limit: 60 }, twin = { id: "b", ...north(P, 360), heading: null, limit: 60 };
+  const list = [r, twin], pt = createPassedTracker();
+  let alert = { state: "" }, ev = null;
+  const step = (m) => { const pos = { ...north(P, m), heading: 0, speedKmh: 50 }; const e = pt.update(pos, alert, list); if (e) ev = e; alert = evaluate(pos, list, { skip: pt.skip }); return alert; };
+  for (let m = 0; m <= 300; m += 20) step(m);
+  assert.equal(alert.radar?.id, "a");
+  step(320);                       // 20 m pasado -> queda marcado como pasado (y su gemelo)
+  assert.ok(ev && ev.passed.id === "a");
+  assert.ok(pt.skip.has("a") && pt.skip.has("b"));
+  assert.equal(step(285).state, ""); // el GPS "salta" para atrás: no se prende
+  assert.equal(step(340).state, ""); // el repetido 60 m más adelante tampoco
+  step(700);                       // lejos: se olvida
+  assert.equal(pt.size, 0);
+});
+test("accesorio automático", () => {
+  assert.equal(elegirAccesorio(new Date(2026, 11, 22, 15)), "navidad");
+  assert.equal(pascua(2027).getMonth(), 2); assert.equal(pascua(2027).getDate(), 28); // 28/3/2027
+  assert.ok(esCarnaval(new Date(2027, 1, 8)) && !esCarnaval(new Date(2027, 1, 20)));
+  assert.equal(elegirAccesorio(new Date(2027, 4, 5, 8)), "mate");
+  assert.equal(elegirAccesorio(new Date(2027, 4, 5, 8), { lluvia: true }), "lluvia");
+  assert.equal(elegirAccesorio(new Date(2027, 0, 20, 14)), "lentes");
+  assert.equal(elegirAccesorio(new Date(2027, 0, 20, 14), { setting: "gaucho" }), "gaucho");
+  assert.equal(elegirAccesorio(new Date(2026, 11, 22, 15), { setting: "" }), "");
+});
+test("paquete 14 bytes con accesorio y reacción", () => {
+  const b = encodeState(1, 200, {}, { dist: 100, eyes: { style: "ramon", every: 20, nonce: 1 }, extra: { acc: "navidad", reac: "zafaste", nonce: 7 } });
+  assert.equal(b.length, 14); assert.deepEqual([...b.slice(11)], [2, 3, 7]);
+});

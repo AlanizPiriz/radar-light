@@ -1,8 +1,9 @@
-// Módulo propio de Ramón (Swift, en ios/): por dónde está saliendo el sonido del iPhone.
-// En Android (todavía) no existe: devuelve [] y Ramón se comporta como si sonara el teléfono.
+// Módulo propio de Ramón (Swift, en ios/): por dónde sale el sonido y avisos tipo navegación.
+// En Android (todavía) no existe: devuelve valores neutros y Ramón usa expo-audio como antes.
 import { requireOptionalNativeModule } from "expo-modules-core";
 
 const M = requireOptionalNativeModule("RamonAudio");
+export const hasNativeAudio = !!M?.play;
 
 /** Lista de salidas de audio actuales: [{type, name}], ej. {type: "BluetoothA2DPOutput", name: "Mi auto"}. */
 export function audioOutputs() {
@@ -15,3 +16,12 @@ const EXTERNAS = ["CarAudio", "BluetoothA2DPOutput", "BluetoothHFP", "BluetoothL
 export function soundInCar() {
   return audioOutputs().some((o) => EXTERNAS.includes(o.type));
 }
+/** true si otra app suena en el celular (música, podcast...). La radio del auto NO cuenta. */
+export function otherAudioPlaying() {
+  try { return !!M?.otherAudioPlaying(); } catch { return false; }
+}
+/** Reproduce un archivo local como aviso (modo voicePrompt). duck = baja un poco la música mientras habla. */
+export function playPrompt(uri, duck = false) {
+  try { M?.play(uri, !!duck); return true; } catch { return false; }
+}
+export function stopPrompt() { try { M?.stop(); } catch {} }

@@ -46,14 +46,14 @@ export function applies(pos, r, d, ignored = []) {
  * Evalúa todos los radares y devuelve la alerta actual.
  * pos: {lat, lon, heading, speedKmh}
  * radars: lista combinada (usuario + base)
- * opts: {greenRange, orangeRange, margin, wrongWay: {id: [rumbos]}}
+ * opts: {greenRange, orangeRange, margin, wrongWay: {id: [rumbos]}, skip: Set de ids ya pasados}
  * => {state, radar, dist, over, speedKmh}
  */
 export function evaluate(pos, radars, opts = {}) {
-  const o = { ...DEFAULTS, ...opts }, wrong = o.wrongWay || {};
+  const o = { ...DEFAULTS, ...opts }, wrong = o.wrongWay || {}, skip = o.skip;
   const list = radars
     .map((r) => ({ r, d: distance(pos, r) }))
-    .filter(({ r, d }) => d <= o.greenRange && applies(pos, r, d, wrong[r.id]))
+    .filter(({ r, d }) => !(skip && skip.has(r.id)) && d <= o.greenRange && applies(pos, r, d, wrong[r.id]))
     .sort((a, b) => a.d - b.d);
   if (!list.length) return { state: STATE.NONE, radar: null, dist: null, over: false, speedKmh: pos.speedKmh };
   const known = ({ r }) => r.limit != null && pos.speedKmh != null;

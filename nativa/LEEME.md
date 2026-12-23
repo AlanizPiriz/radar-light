@@ -69,6 +69,15 @@ Límites del Apple ID gratis: 3 apps a la vez (SideStore cuenta como una) y 10 a
 
 ---
 
+## Novedades de la 2.0.4
+- La alerta ya no se vuelve a prender un instante después de pasar el radar.
+- Pitidos y voz como aviso de navegación: con CarPlay y la radio puesta, suena encima y la radio vuelve.
+  Si igual se corta: Ajustes → Alertas y sonido → "Con la radio del auto, que pite la luz".
+- Voz de Ramón (Jacinto). Se cambia en Ajustes → Alertas y sonido → "Voz de Ramón".
+- "¿Sigue ahí?" para tus móviles / controles marcados.
+- Accesorios y reacciones de Ramón (Ajustes → Pantalla → "Accesorio de Ramón"). Para verlos en la luz,
+  cargá el firmware 0.7.0 (carpeta firmware/radar_light_pantalla, con el archivo nuevo accesorios.h).
+
 ## Qué tiene la 2.0.0
 
 - Todo lo de la web 1.5.0: radar con tu velocidad, tarjeta del radar, MARCAR (1 toque fijo, 2 toques móvil),

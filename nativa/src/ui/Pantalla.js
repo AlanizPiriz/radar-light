@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { E, light, tap, wrongWay, canWrongWay, startGps, stopDemo } from "../engine.js";
+import { E, light, tap, wrongWay, canWrongWay, startGps, stopDemo, currentExtras } from "../engine.js";
 import { C, alpha, stateColor } from "./theme.js";
 import { Bt, Pin, RadarCam } from "./icons.js";
 import Eyes from "./Eyes.js";
@@ -24,7 +24,7 @@ export default function Pantalla({ width: W, height: H }) {
 
   return (
     <View style={[st.scr]}>
-      <Eyes animKey={E.S.anim} every={E.S.every} active={!on && (gpsOn || !!demo)} nonce={E.eyesNonce} />
+      <Eyes animKey={E.S.anim} every={E.S.every} active={!on && (gpsOn || !!demo) && E.S.animations !== false} nonce={E.eyesNonce} extras={currentExtras()} reacNonce={E.reacNonce} />
       {on && (
         <View style={[StyleSheet.absoluteFill, { paddingTop: ins.top + 3 * vh, paddingBottom: 5 * vh, paddingLeft: ins.left + 5 * vw, paddingRight: ins.right + 5 * vw }]}>
           <View style={[st.led, { width: 28 * vw, left: 36 * vw, height: Math.max(6, 1.8 * vh), backgroundColor: col, shadowColor: col }]} />

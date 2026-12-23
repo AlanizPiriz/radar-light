@@ -1,5 +1,30 @@
 # Cambios
 
+## App nativa 2.0.4 + firmware 0.7.0 (2026-12-22)
+- **El radar ya pasado no se vuelve a prender**: Ramón recuerda los radares que pasaste y no los vuelve a avisar
+  hasta que te alejes 300 m (o des la vuelta). Antes, el GPS "saltaba" unos metros justo después del radar
+  (o el mismo radar venía repetido de MTOP y OpenStreetMap) y la alerta se prendía un instante (`src/core/passed.js`).
+- **La radio de CarPlay ya no se corta**: los pitidos y la voz del teléfono suenan como aviso de navegación
+  (modo `voicePrompt`, como Waze) y el audio se suelta apenas terminan. Nuevo ajuste
+  "Con la radio del auto, que pite la luz" por si igual se corta.
+- **Voz de Ramón** (prueba, voz "Jacinto" de ElevenLabs): "Radar a 300", "Radar, máxima 60", "Vas justito",
+  "¡Aflojá, m'hijo!", "¡Zafaste!", saludo al subir, "Anotado", "¿Paramos un ratito?"… Solo cuando suena el
+  teléfono. Ajuste "Voz de Ramón" (Voz / Solo pitidos) y botón "Probar voz".
+- **"¿Sigue ahí?"**: al pasar por un móvil / control que marcaste hace más de 3 min, Ramón pregunta.
+  Botón de la luz o "Sí" = queda 4 h más; "No" o sin respuesta en 15 s = se borra (con Deshacer).
+- **Accesorios de Ramón** (en la app y en la pantallita): gorro de Navidad (1/12 al 6/1), antifaz en Carnaval,
+  paraguas si llueve donde estás (Open-Meteo, ubicación redondeada), mate de 6 a 10 h, lentes en verano;
+  a mano: celeste de partido y gaucho. Ajuste en Pantalla → "Accesorio de Ramón".
+- **Reacciones**: se duerme si estás parado más de 2 min, susto con una frenada fuerte, festeja (¡Zafaste!)
+  al pasar un radar bien, y a las 2 h de manejo pone cara de cansado y sugiere parar.
+- Firmware 0.7.0: dibuja accesorios y reacciones (`accesorios.h`, generado con `node tools/gen-accesorios-h.mjs`
+  desde `src/screen/anims/accesorios.js`). Paquete Bluetooth de 14 bytes (bytes 11-13: accesorio, reacción,
+  nonce). Compila al 58 %. Con firmware viejo la app anda igual (sin accesorios en la luz).
+- **Sin distracciones**: ajuste Pantalla → "Animaciones y reacciones" (apagado = sin ojos, accesorios ni reacciones,
+  en la app y en la luz; las alertas siguen igual). Para el bip de siempre: "Voz de Ramón" → Solo pitidos.
+- Pendiente: la tarjeta en vivo (pantalla bloqueada / CarPlay) queda para una versión aparte.
+- Web: sw.js CACHE ramon-1.5.1 (archivos nuevos en la lista).
+
 ## App nativa 2.0.3 (2026-12-20)
 - **Pita uno solo**: nuevo ajuste "Dónde pitar" (Alertas y sonido): Automático / Solo la luz / Solo el teléfono.
   Automático: si el iPhone suena por los parlantes del auto (Bluetooth o CarPlay) pita el teléfono y la luz

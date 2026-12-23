@@ -14,3 +14,4 @@ import picaros from "./picaros.js";
 import fumanchero from "./fumanchero.js";
 
 export const ANIMS = Object.fromEntries([ojos, ojo, curiosos, dormilon, felices, robot, ramon, guino, sorpresa, corazones, picaros, fumanchero].map((a) => [a.key, a]));
+export { setExtras } from "./ramon.js";

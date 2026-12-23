@@ -10,8 +10,10 @@ import { C } from "./theme.js";
 import { Back, Bt, Chevron, Close } from "./icons.js";
 import { useEngine } from "./hooks.js";
 import { DATA_SITE } from "../data.js";
+import { ACCESORIO_NOMBRE } from "../../../src/core/accesorio.js";
+import { liveAvailable } from "../live.js";
 
-export const VERSION = "2.0.3";
+export const VERSION = "2.0.4";
 const E = En.E, SPEEDS = [30, 45, 60, 75, 90, 105, 110, 120];
 const yes = (q, fn) => Alert.alert("Ramón", q, [{ text: "Cancelar", style: "cancel" }, { text: "Sí", style: "destructive", onPress: fn }]);
 
@@ -20,14 +22,16 @@ const PAGES = [
     summary: (S) => (S.alertMode === "speed" ? `Color por velocidad · naranja a ${S.yellowMargin} km/h` : `Color por distancia · rojo a ${S.margin} km/h`) + (S.mute ? " · silenciado" : ""),
     items: [
       { type: "toggle", key: "mute", label: "Silenciar todo", hint: "Apaga los pitidos del teléfono y de la luz. También con la campana." },
-      { type: "choice", key: "soundWhere", label: "Dónde pitar", options: [["auto", "Automático"], ["light", "Solo la luz"], ["phone", "Solo el teléfono"]], hint: "Siempre pita uno solo. Automático: si el teléfono suena por los parlantes del auto (Bluetooth o CarPlay), pita el teléfono y la luz no; si no, pita la luz. Sin luz conectada, pita el teléfono (encima de la música, también con la pantalla apagada). Ojo: si el auto está en la radio y no en Bluetooth, no vas a escuchar el teléfono: elegí “En la luz”." },
+      { type: "choice", key: "soundWhere", label: "Dónde pitar", options: [["auto", "Automático"], ["light", "Solo la luz"], ["phone", "Solo el teléfono"]], hint: "Siempre pita uno solo. Automático: si el teléfono suena por los parlantes del auto (Bluetooth o CarPlay), pita el teléfono y la luz no; si no, pita la luz. Sin luz conectada, pita el teléfono (encima de la música, también con la pantalla apagada)." },
       { type: "status", text: () => E.inCar ? "🔊 Ahora el teléfono suena por el auto" : "📱 Ahora el teléfono suena por su parlante" },
+      { type: "choice", key: "voice", label: "Voz de Ramón", options: [["jacinto", "Voz (Jacinto)"], ["off", "Solo pitidos"]], hint: "Cuando suena el teléfono, Ramón habla: “Radar a 300”, “Aflojá, m'hijo”, “¡Zafaste!”… La luz sigue con sus pitidos. Voz de prueba hecha con ElevenLabs." },
+      { type: "toggle", key: "radioToLight", label: "Con la radio del auto, que pite la luz", hint: "Si el teléfono está conectado al auto pero no suena nada desde el celular (por ejemplo, escuchás la radio FM), pita la luz y el teléfono queda callado. Apagado: el teléfono avisa como aviso de navegación (en CarPlay se mezcla con la radio y después vuelve)." },
       { type: "toggle", key: "redContinuous", label: "Pitido continuo en rojo", hint: "Mientras vayas por encima del límite sigue pitando." },
       { type: "toggle", key: "vibrate", label: "Vibrar" },
       { type: "choice", key: "alertMode", label: "Color de la luz", options: [["speed", "Según mi velocidad"], ["distance", "Según la distancia"]], hint: "Velocidad: con un radar adelante, verde si vas bien, naranja cerca del límite, rojo si te pasaste. Distancia: verde al acercarte, naranja cerca del radar, rojo cerca del límite." },
       { type: "choice", key: "yellowMargin", label: "Naranja desde (modo velocidad)", options: [[5, "5 km/h abajo"], [10, "10 km/h abajo"], [15, "15 km/h abajo"]], hint: "Ej. con 10 y un límite de 60: verde hasta 49, naranja de 50 a 60, rojo desde 61." },
       { type: "choice", key: "margin", label: "Rojo desde (modo distancia)", options: [[0, "0"], [3, "3 km/h"], [5, "5 km/h"], [10, "10 km/h"]] },
-      { type: "buttons", buttons: [["Probar sonido", () => En.testSound()]] },
+      { type: "buttons", buttons: [["Probar sonido", () => En.testSound()], ["Probar voz", () => En.testVoice()]] },
     ] },
   { id: "distances", group: "Manejo", icon: "📏", title: "Distancias",
     summary: (S) => `Verde a ${formatDistance(S.greenRange)} · naranja a ${S.orangeRange} m`,
@@ -39,7 +43,9 @@ const PAGES = [
     summary: (S) => (S.screen ? `Pantalla completa al girar · ${ANIMS[S.anim]?.nombre || ""}` : "Pantalla completa apagada"),
     items: [
       { type: "toggle", key: "screen", label: "Pantalla completa al girar el teléfono", hint: "En horizontal la pantalla queda negra y solo se enciende cerca de un radar." },
+      { type: "toggle", key: "animations", label: "Animaciones y reacciones", hint: "Apagado = sin distracciones: la pantalla completa y la pantallita de la luz quedan negras sin radar (sin ojos que pasan, sin accesorios ni reacciones). Las alertas siguen igual." },
       { type: "list", key: "anim", label: "Animación de espera (también en la luz con pantalla)", options: () => Object.values(ANIMS).map((a) => [a.key, a.nombre]) },
+      { type: "list", key: "accesorio", label: "Accesorio de Ramón (en la app y en la luz)", options: () => Object.entries(ACCESORIO_NOMBRE), hint: "Automático: gorro en Navidad, antifaz en Carnaval, paraguas si llueve donde estás, mate a la mañana y lentes en verano. Se ve con el estilo “Ramón”. Además Ramón reacciona solo: se duerme si estás parado un rato, se asusta con una frenada fuerte, festeja cuando pasás un radar bien y a las 2 horas de manejo te pide parar." },
       { type: "choice", key: "every", label: "Cada cuánto pasa la animación", options: [[10, "10 s"], [20, "20 s"], [30, "30 s"], [60, "1 min"], [120, "2 min"]] },
       { type: "toggle", key: "nightDim", label: "Atenuar de noche", hint: "De 20 a 7 h baja el brillo de la app y de la luz." },
       { type: "buttons", buttons: [["👁 Ver ojos en la luz", () => En.showEyesOnLight()], ["▶ Simular radar", (close) => { close(); En.startDemo(); }]] },
@@ -48,6 +54,7 @@ const PAGES = [
   { id: "gps", group: "Conexiones", icon: "📍", title: "GPS y segundo plano",
     summary: () => ({ on: "GPS activo", wait: "Buscando señal", denied: "Sin permiso de ubicación", off: "GPS en pausa" })[E.gps] + (E.S.autoStartGps ? " · arranca solo" : ""),
     items: [{ type: "gps" }, { type: "toggle", key: "autoStartGps", label: "Arrancar el GPS al abrir la app y al conectarse la luz" },
+      ...(liveAvailable() ? [{ type: "toggle", key: "liveCard", label: "Tarjeta en la pantalla bloqueada", hint: "Muestra el radar, la distancia y tu velocidad en la pantalla bloqueada y en la isla de arriba. iOS solo deja empezarla con Ramón abierto: aparece al abrir la app con el GPS andando y se cierra al pausar el GPS." }] : []),
       { type: "toggle", key: "gpsOnlyInCar", label: "GPS solo en el auto (con la luz)", hint: "Con Ramón en segundo plano, si la luz no está conectada por 3 minutos se apaga el GPS para no gastar batería. Se prende solo cuando la luz se conecta. Con la app abierta en pantalla sigue andando." }] },
   { id: "light", group: "Conexiones", icon: "💡", title: "Luz Bluetooth",
     summary: () => ({ on: "Conectada", connecting: "Conectando…", searching: "Buscando…", lost: "Esperando que aparezca", "bt-off": "Bluetooth apagado" })[En.light.status] || (En.light.known ? "Desconectada" : "Sin configurar"),
@@ -229,7 +236,7 @@ function About() {
       </View>
       <Text style={st.hint}>{S.alertMode === "speed" ? `Con un radar a menos de ${formatDistance(S.greenRange)}: verde si vas bien · naranja desde ${S.yellowMargin} km/h abajo del límite · rojo si te pasás del límite.` : `Verde: radar a menos de ${formatDistance(S.greenRange)} · Naranja: a menos de ${S.orangeRange} m · Rojo: vas a ${S.margin} km/h o menos del límite, o por encima.`}</Text>
       <Text style={st.hint}>Los avisos son preventivos. El GPS, el sentido y los datos pueden tener errores. Respetá siempre la señalización y no manipules el teléfono mientras manejás.</Text>
-      <Text style={st.hint}>Datos: Ministerio de Transporte y Obras Públicas (MTOP, Uruguay) · Agencia Nacional de Seguridad Vial (ANSV, Argentina, CC BY 4.0) · © colaboradores de OpenStreetMap (ODbL). Tus radares y ajustes quedan solo en este teléfono.</Text>
+      <Text style={st.hint}>Datos: Ministerio de Transporte y Obras Públicas (MTOP, Uruguay) · Agencia Nacional de Seguridad Vial (ANSV, Argentina, CC BY 4.0) · © colaboradores de OpenStreetMap (ODbL). Tus radares y ajustes quedan solo en este teléfono. Clima para el paraguas: Open-Meteo (ubicación redondeada a ~1 km). Voz de prueba: ElevenLabs.</Text>
     </View>
   );
 }

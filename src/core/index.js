@@ -6,3 +6,5 @@ export * from "./radars.js";
 export * from "./osm-limit.js";
 export * from "./light-protocol.js";
 export * from "./settings.js";
+export * from "./passed.js";
+export * from "./accesorio.js";

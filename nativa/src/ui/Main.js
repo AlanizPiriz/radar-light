@@ -29,7 +29,7 @@ export default function Main({ openMenu, width }) {
   return (
     <View style={{ flex: 1, paddingTop: ins.top }}>
       <View style={st.top}>
-        <View style={st.brand}><RamonFace size={34} eye={col || C.eye} /><Text style={st.brandTxt}>Ramón</Text></View>
+        <View style={st.brand}><RamonFace size={E.acc ? 40 : 34} eye={col || C.eye} acc={E.acc} /><Text style={st.brandTxt}>Ramón</Text></View>
         <Pressable onPress={() => openMenu()} style={st.iconBtn} hitSlop={10} accessibilityLabel="Ajustes"><Gear color={C.text} /></Pressable>
       </View>
       <View style={st.strip}>
