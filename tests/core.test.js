@@ -126,3 +126,12 @@ test("paquete 14 bytes con accesorio y reacción", () => {
   const b = encodeState(1, 200, {}, { dist: 100, eyes: { style: "ramon", every: 20, nonce: 1 }, extra: { acc: "navidad", reac: "zafaste", nonce: 7 } });
   assert.equal(b.length, 14); assert.deepEqual([...b.slice(11)], [2, 3, 7]);
 });
+
+test("parado en un semáforo: la deriva del GPS sin velocidad no cambia el rumbo", async () => {
+  const { createHeadingTracker } = await import("../src/core/heading.js");
+  const h = createHeadingTracker();
+  h.update({ lat: -34.9, lon: -56.15, speed: 10, heading: 90 });
+  // parado: iOS manda velocidad -1 (null) y la posición salta 15 m para el costado
+  assert.equal(h.update({ lat: -34.90013, lon: -56.15, speed: null, heading: null }), 90);
+  assert.equal(h.update({ lat: -34.90013, lon: -56.14985, speed: null, heading: null }), 90);
+});

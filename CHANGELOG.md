@@ -5,6 +5,9 @@
   del auto (celular sin reproducir nada). Con Spotify / música del celular o fuera del auto: volumen normal y la
   música baja un poco mientras Ramón habla. Ajuste nuevo "Volumen de Ramón en el auto": Automático / Siempre fuerte.
 - Frases otra vez un poco más fuertes (~-10 LUFS).
+- Saludo: si el audio del auto todavía no está listo, reintenta cada 5 s durante 1 minuto.
+- Radar que se apagaba parado en el semáforo y volvía al arrancar: parado, el iPhone no da velocidad y la deriva
+  del GPS calculaba un rumbo cualquiera. Ahora sin velocidad el rumbo solo cambia después de 30 m.
 
 ## App nativa 2.0.5 (2026-12-23)
 - Voz de Ramón más fuerte (Alan: "se escucha muy baja"): las 40 frases normalizadas a unos -11 LUFS, compresión
